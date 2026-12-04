@@ -4,9 +4,9 @@ namespace Core.Models.User;
 
 public sealed record EditProfileModel
 {
-    public string? FirstName { get; set; } 
-    public string? LastName { get; set; }
-    public IFormFile? Image { get; set; }
-    public string? UserName { get; set; }
+    public string? FirstName { get; init; } 
+    public string? LastName { get; init; }
+    public IFormFile? Image { get; init; }
+    public string? UserName { get; init; }
     
 }

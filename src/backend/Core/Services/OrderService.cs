@@ -171,7 +171,6 @@ public class OrderService(
 
         var items = await context.Orders
             .Where(x => !x.IsDeleted && x.UserId == userId)
-            //.Include(x => x.Status)
             .Include(x => x.Items)
                 .ThenInclude(x => x.ProductVariant)
                     .ThenInclude(x => x.Product)
@@ -244,7 +243,7 @@ public class OrderService(
             .ThenInclude(x => x.Size)
             .Include(x => x.Items)
             .ThenInclude(x => x.ProductVariant)
-            .ThenInclude(x => x.Image)
+            .ThenInclude(x => x.Image.Where(x=>!x.IsDeleted))
             .ProjectTo<OrderItemModel>(mapper.ConfigurationProvider)
             .ToListAsync();
 

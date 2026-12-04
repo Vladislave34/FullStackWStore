@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import {productApi} from "@/services/productService";
 import ProductInfo from "@/app/[lng]/UI/ProductInfo";
 import BackgroundCarousel from "@/app/[lng]/components/BackgroundCarousel";
+import FeedbackRow from "@/app/[lng]/UI/FeedbackRow";
 
 const ProductPageBody = ({ lng }: { lng: string }) => {
     const pathname = usePathname();
@@ -14,6 +15,7 @@ const ProductPageBody = ({ lng }: { lng: string }) => {
     const variantId = paths[paths.length - 1];
 
     const { data } = productApi.useGetProductByIdQuery({ id, lng });
+
 
     const activeVariant = useMemo(() => {
         if (!data?.variants?.length) return undefined;
@@ -29,10 +31,18 @@ const ProductPageBody = ({ lng }: { lng: string }) => {
     }
 
     return (
-        <>
-            <ProductInfo data={data} lng={lng} initialVariantId={variantId} />
-            <BackgroundCarousel data={activeVariant} />
-        </>
+        <div className="flex flex-col w-full">
+            <div className="relative w-full h-screen overflow-hidden mt-[25%]">
+                <BackgroundCarousel data={activeVariant} />
+                <ProductInfo data={data} lng={lng} initialVariantId={variantId} />
+            </div>
+
+            <div className="w-full max-w-3xl mx-auto pt-12 pb-24 px-4 flex flex-col gap-4">
+                {data?.feedbacks?.map((item, i) => (
+                    <FeedbackRow item={item} key={i} />
+                ))}
+            </div>
+        </div>
     );
 };
 

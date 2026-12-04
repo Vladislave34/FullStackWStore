@@ -14,12 +14,12 @@ public class MinioImageService(IAmazonS3 s3Client, IConfiguration  config) : IMi
     private readonly string _endpoint = config["MinIO:PublicEndpoint"]!;
 
 
-    public async Task<string> UploadImageAsync(IFormFile file)
+    public async Task<string> UploadImageAsync(IFormFile file, CancellationToken ct)
     {
         var key = $"images/{Guid.NewGuid()}.webp"; 
 
         using var inputStream = file.OpenReadStream();
-        using var image = await Image.LoadAsync(inputStream);
+        using var image = await Image.LoadAsync(inputStream, ct);
     
         image.Mutate(img => img.Resize(new ResizeOptions
         {
@@ -28,7 +28,7 @@ public class MinioImageService(IAmazonS3 s3Client, IConfiguration  config) : IMi
         }));
 
         using var outputStream = new MemoryStream();
-        await image.SaveAsWebpAsync(outputStream); 
+        await image.SaveAsWebpAsync(outputStream, ct); 
         outputStream.Position = 0;
 
         var request = new PutObjectRequest
@@ -39,14 +39,14 @@ public class MinioImageService(IAmazonS3 s3Client, IConfiguration  config) : IMi
             ContentType = "image/webp" 
         };
 
-        await s3Client.PutObjectAsync(request);
+        await s3Client.PutObjectAsync(request, ct);
         return $"{_endpoint}/{_bucketName}/{key}";
     }
 
-    public async Task<string> UploadImageFromUrlAsync(string url)
+    public async Task<string> UploadImageFromUrlAsync(string url, CancellationToken ct)
     {
         using var httpClient = new HttpClient();
-        var bytes = await httpClient.GetByteArrayAsync(url);
+        var bytes = await httpClient.GetByteArrayAsync(url, ct);
 
         using var image = Image.Load(bytes);
         image.Mutate(img => img.Resize(new ResizeOptions
@@ -56,7 +56,7 @@ public class MinioImageService(IAmazonS3 s3Client, IConfiguration  config) : IMi
         }));
 
         using var outputStream = new MemoryStream();
-        await image.SaveAsWebpAsync(outputStream); // ← webp
+        await image.SaveAsWebpAsync(outputStream, ct); 
         outputStream.Position = 0;
 
         var key = $"images/{Guid.NewGuid()}.webp"; 
@@ -69,10 +69,10 @@ public class MinioImageService(IAmazonS3 s3Client, IConfiguration  config) : IMi
             ContentType = "image/webp" 
         };
 
-        await s3Client.PutObjectAsync(request);
+        await s3Client.PutObjectAsync(request, ct);
         return $"{_endpoint}/{_bucketName}/{key}";
     }
-    public async Task DeleteImageAsync(string path)
+    public async Task DeleteImageAsync(string path, CancellationToken ct)
     {
         var key = path.Replace($"{_endpoint}/{_bucketName}/", "");
 
@@ -80,12 +80,12 @@ public class MinioImageService(IAmazonS3 s3Client, IConfiguration  config) : IMi
         {
             BucketName = _bucketName,
             Key = key
-        });
+        }, ct);
     }
-    public async Task<string> UpdateImageAsync(string oldPath, IFormFile newFile)
+    public async Task<string> UpdateImageAsync(string oldPath, IFormFile newFile, CancellationToken ct)
     {
-        await DeleteImageAsync(oldPath);
-        return await UploadImageAsync(newFile);
+        await DeleteImageAsync(oldPath, ct);
+        return await UploadImageAsync(newFile, ct);
     }
     
 }

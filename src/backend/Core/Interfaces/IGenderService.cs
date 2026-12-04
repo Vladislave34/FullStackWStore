@@ -5,5 +5,5 @@ namespace Core.Interfaces;
 
 public interface IGenderService
 {
-   Task<List<GenderItemModel>> GetAllGenders(string lng);
+   Task<List<GenderItemModel>> GetAllGenders(string lng, CancellationToken ct);
 }

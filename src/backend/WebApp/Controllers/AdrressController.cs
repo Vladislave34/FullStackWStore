@@ -11,30 +11,30 @@ public class AddressController(IAddressService addressService) : ControllerBase
 {
     [HttpGet]
     
-    public async Task<IActionResult> GetAddressesByUser()
+    public async Task<IActionResult> GetAddressesByUser(CancellationToken ct)
     {
-        var items = await addressService.GetAddressByUser();
+        var items = await addressService.GetAddressByUser(ct);
         return Ok(items);
     }
 
     [HttpPost]
-    public async Task<IActionResult> AddAddress(AddressAddUpdateModel model)
+    public async Task<IActionResult> AddAddress(AddressAddUpdateModel model, CancellationToken ct)
     {
-        await addressService.AddAddress(model);
+        await addressService.AddAddress(model, ct);
         return Ok();
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateAddress(Guid id, AddressAddUpdateModel model)
+    public async Task<IActionResult> UpdateAddress(Guid id, AddressAddUpdateModel model, CancellationToken ct)
     {
-        await addressService.UpdateAdrress(id, model);
+        await addressService.UpdateAdrress(id, model, ct);
         return Ok();
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteAddress(Guid id)
+    public async Task<IActionResult> DeleteAddress(Guid id, CancellationToken ct)
     {
-        await addressService.DeleteAdrress(id);
+        await addressService.DeleteAdrress(id, ct);
         return Ok();
     }
     

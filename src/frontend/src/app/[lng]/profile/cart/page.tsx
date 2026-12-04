@@ -7,7 +7,7 @@ type PageProps = { params: Promise<{ lng: string }> }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { lng } = await params
-    const { t } = await getT('pages', { lng })
+    const { t } = await getT('profile', { lng })
     return { title: t('cart') }
 }
 

@@ -4,9 +4,9 @@ namespace Core.Interfaces;
 
 public interface IStoreImageService
 {
-    Task<List<StoreImageItemModel>> GetAllImages(Guid storeId);
-    Task AddAllImages(Guid storeId, List<StoreImageAddUpdateModel> images);
-    Task DeleteAllImages(Guid storeId);
-    Task UpdateAllImages(Guid storeId, List<StoreImageAddUpdateModel> images);
-    Task DeleteImage(Guid id);
+    Task<List<StoreImageItemModel>> GetAllImages(Guid storeId, CancellationToken ct);
+    Task AddAllImages(Guid storeId, List<StoreImageAddUpdateModel> images, CancellationToken ct);
+    Task DeleteAllImages(Guid storeId, CancellationToken ct);
+    Task UpdateAllImages(Guid storeId, List<StoreImageAddUpdateModel> images, CancellationToken ct);
+    Task DeleteImage(Guid id, CancellationToken ct);
 }

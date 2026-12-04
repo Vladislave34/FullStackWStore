@@ -20,11 +20,11 @@ public class CartService(AppStoreContext  context, IRedisService redisService, I
     private static string CartByUserKey(Guid userId) => $"cart:user:{userId}";
     private const string AllCartsKey = "carts:all";
 
-    public async Task<Guid> AddCart()
+    public async Task<Guid> AddCart(CancellationToken ct)
     {
         Guid userId = await authService.GetUserIdAsync();
 
-        if (await context.Carts.AnyAsync(x => x.UserId == userId && !x.IsDeleted))
+        if (await context.Carts.AnyAsync(x => x.UserId == userId && !x.IsDeleted, ct))
             throw new Exception("User already has a cart"); 
 
         var entity = new CartEntity()
@@ -32,15 +32,15 @@ public class CartService(AppStoreContext  context, IRedisService redisService, I
             UserId = userId,
         };
 
-        await context.Carts.AddAsync(entity);
-        await context.SaveChangesAsync();
+        await context.Carts.AddAsync(entity, ct);
+        await context.SaveChangesAsync(ct);
 
         await redisService.RemoveAsync(AllCartsKey);
         await redisService.RemoveAsync(CartByUserKey(userId));
         return entity.Id;
     }
 
-    public async Task<CartItemModel> GetCartItemByUser()
+    public async Task<CartItemModel> GetCartItemByUser(CancellationToken ct)
     {
         Guid userId = await authService.GetUserIdAsync();
         var cacheKey = CartByUserKey(userId);
@@ -48,7 +48,7 @@ public class CartService(AppStoreContext  context, IRedisService redisService, I
         var cache = await redisService.GetAsync<CartItemModel>(cacheKey);
         if (cache != null) return cache;
 
-        var entity = await context.Carts.Include(x=>x.Items).FirstOrDefaultAsync(x => x.UserId == userId && !x.IsDeleted);
+        var entity = await context.Carts.Include(x=>x.Items).FirstOrDefaultAsync(x => x.UserId == userId && !x.IsDeleted, ct);
         if (entity == null)
             throw new Exception("Cart not found");
 
@@ -58,17 +58,17 @@ public class CartService(AppStoreContext  context, IRedisService redisService, I
         return item;
     }
 
-    public async Task UpdateCart(Guid id, CartAddUpdateModel model)
+    public async Task UpdateCart(Guid id, CartAddUpdateModel model,  CancellationToken ct)
     {
         var userId = await authService.GetUserIdAsync();
         var entity = await context.Carts
-            .FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId && !x.IsDeleted);
+            .FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId && !x.IsDeleted, ct);
 
         if (entity == null)
             throw new Exception("Cart not found");
 
         mapper.Map(model, entity);
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
 
         var item = mapper.Map<CartItemModel>(entity);
         await redisService.SetAsync(CartByIdKey(id), item, CacheDuration);
@@ -76,39 +76,39 @@ public class CartService(AppStoreContext  context, IRedisService redisService, I
         await redisService.RemoveAsync(CartByUserKey(entity.UserId));
     }
 
-    public async Task RemoveCart(Guid id)
+    public async Task RemoveCart(Guid id, CancellationToken ct)
     {
         var userId = await authService.GetUserIdAsync();
         var entity = await context.Carts
-            .FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId && !x.IsDeleted);
+            .FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId && !x.IsDeleted, ct);
 
         if (entity == null)
             throw new Exception("Cart not found");
 
         entity.IsDeleted = true;
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
 
         await redisService.RemoveAsync(CartByIdKey(id));
         await redisService.RemoveAsync(AllCartsKey);
         await redisService.RemoveAsync(CartByUserKey(entity.UserId));
     }
 
-    public async Task RemoveAllCarts()
+    public async Task RemoveAllCarts(CancellationToken ct)
     {
-        var entities = await context.Carts.Where(x => !x.IsDeleted).ToListAsync();
+        var entities = await context.Carts.Where(x => !x.IsDeleted).ToListAsync(ct);
         foreach (var entity in entities)
         {
             entity.IsDeleted = true;
         }
 
-        await context.SaveChangesAsync(); 
+        await context.SaveChangesAsync(ct); 
 
         await redisService.RemoveAsync(AllCartsKey);
         
         await redisService.RemoveByPrefixAsync("cart:");
     }
 
-    public async Task<IEnumerable<CartItemModel>> GetAllCarts()
+    public async Task<IEnumerable<CartItemModel>> GetAllCarts(CancellationToken ct)
     {
         var cache = await redisService.GetAsync<List<CartItemModel>>(AllCartsKey);
         if (cache != null)
@@ -118,14 +118,14 @@ public class CartService(AppStoreContext  context, IRedisService redisService, I
 
         var items = await context.Carts.Where(x => !x.IsDeleted)
             .ProjectTo<CartItemModel>(mapper.ConfigurationProvider)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         await redisService.SetAsync(AllCartsKey, items, CacheDuration);
 
         return items;
     }
 
-    public async Task<CartItemModel> GetCartById(Guid id)
+    public async Task<CartItemModel> GetCartById(Guid id, CancellationToken ct)
     {
         var cacheKey = CartByIdKey(id);
         var cache = await redisService.GetAsync<CartItemModel>(cacheKey);
@@ -134,7 +134,7 @@ public class CartService(AppStoreContext  context, IRedisService redisService, I
             return cache;
         }
 
-        var entity = await context.Carts.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+        var entity = await context.Carts.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
         if (entity == null)
         {
             throw new Exception("Item not found");
@@ -146,7 +146,7 @@ public class CartService(AppStoreContext  context, IRedisService redisService, I
         return item;
     }
 
-    public async Task<bool> HasCart()
+    public async Task<bool> HasCart(CancellationToken ct)
     {
         Guid userId = await authService.GetUserIdAsync();
         var cacheKey = CartByUserKey(userId);
@@ -155,6 +155,6 @@ public class CartService(AppStoreContext  context, IRedisService redisService, I
         var cache = await redisService.GetAsync<CartItemModel>(cacheKey);
         if (cache != null) return true;
 
-        return await context.Carts.AnyAsync(c => c.UserId == userId && !c.IsDeleted);
+        return await context.Carts.AnyAsync(c => c.UserId == userId && !c.IsDeleted, ct);
     }
 }

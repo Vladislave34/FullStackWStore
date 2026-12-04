@@ -2,5 +2,5 @@ namespace Core.Models.User;
 
 public sealed record LinkTelegramModel
 {
-    public long ChatId { get; set; }
+    public long ChatId { get; init; }
 }

@@ -16,21 +16,21 @@ public class EntityImageService<TEntity, TAddModel, TItemModel>(
     where TAddModel : class, IImageAddModel
     where TItemModel : class, IImageItemModel
 {
-    public async Task<List<TItemModel>> GetAllImages(Guid parentId)
+    public async Task<List<TItemModel>> GetAllImages(Guid parentId, CancellationToken ct)
     {
         return await context.Set<TEntity>()
             .Where(x => x.ParentId == parentId && !x.IsDeleted)
             .ProjectTo<TItemModel>(mapper.ConfigurationProvider)
-            .ToListAsync();
+            .ToListAsync(ct);
     }
 
-    public async Task AddAllImages(Guid parentId, List<TAddModel> images)
+    public async Task AddAllImages(Guid parentId, List<TAddModel> images, CancellationToken ct)
     {
         var entities = new List<TEntity>();
 
         foreach (var image in images)
         {
-            var path = await imageService.UploadImageAsync(image.file);
+            var path = await imageService.UploadImageAsync(image.file, ct);
             var entity = mapper.Map<TEntity>(image);
 
             entity.ParentId = parentId;
@@ -39,42 +39,42 @@ public class EntityImageService<TEntity, TAddModel, TItemModel>(
             entities.Add(entity);
         }
 
-        await context.Set<TEntity>().AddRangeAsync(entities);
-        await context.SaveChangesAsync();
+        await context.Set<TEntity>().AddRangeAsync(entities, ct);
+        await context.SaveChangesAsync(ct);
     }
 
-    public async Task DeleteAllImages(Guid parentId)
+    public async Task DeleteAllImages(Guid parentId, CancellationToken ct)
     {
         var entities = await context.Set<TEntity>()
             .Where(x => x.ParentId == parentId && !x.IsDeleted)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         foreach (var ent in entities)
         {
-            await imageService.DeleteImageAsync(ent.Path);
+            await imageService.DeleteImageAsync(ent.Path, ct);
             ent.IsDeleted = true;
         }
 
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
     }
 
-    public async Task DeleteImage(Guid id)
+    public async Task DeleteImage(Guid id, CancellationToken ct)
     {
         var entity = await context.Set<TEntity>()
-            .FirstOrDefaultAsync(x => x.Id == id);
+            .FirstOrDefaultAsync(x => x.Id == id, ct);
 
         if (entity == null)
             return;
 
-        await imageService.DeleteImageAsync(entity.Path);
+        await imageService.DeleteImageAsync(entity.Path, ct);
         entity.IsDeleted = true;
 
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
     }
 
-    public async Task UpdateAllImages(Guid parentId, List<TAddModel> images)
+    public async Task UpdateAllImages(Guid parentId, List<TAddModel> images, CancellationToken ct)
     {
-        await DeleteAllImages(parentId);
-        await AddAllImages(parentId, images);
+        await DeleteAllImages(parentId, ct);
+        await AddAllImages(parentId, images, ct);
     }
 }

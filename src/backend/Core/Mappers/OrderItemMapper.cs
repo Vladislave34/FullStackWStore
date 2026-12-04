@@ -23,7 +23,7 @@ public class OrderItemMapper  :Profile
                 opt => opt.MapFrom(src => src.ProductVariant.Size.Name))
             .ForMember(x=>x.Images,
             opt=>opt.MapFrom(src=>
-                src.ProductVariant.Image.Select(i=>i.Path)))
+                src.ProductVariant.Image.Where(i=>!i.IsDeleted).Select(i=>i.Path)))
             ;
     }
 }

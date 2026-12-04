@@ -15,63 +15,34 @@ public class UserController
     ) : ControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> Login([FromBody] LoginModel model)
+    public async Task<IActionResult> Login([FromBody] LoginModel model, CancellationToken ct)
     {
-        /*
-        var user = await userManager.FindByEmailAsync(model.Email);
-        if (user == null || !await userManager.CheckPasswordAsync(user, model.Password))
-            return Unauthorized("Invalid email or password.");
-
-        var response = await jwtTokenService.CreateAuthResponse(user);
-        */
-        var response = await userService.Login(model);
+        
+        var response = await userService.Login(model, ct);
         return Ok(response);
         
     }
 
     [HttpPost]
     [Consumes("multipart/form-data")]
-    public async Task<IActionResult> Register([FromForm] RegisterModel model)
+    public async Task<IActionResult> Register([FromForm] RegisterModel model, CancellationToken ct)
     {
-        /*
-        var existingUser = await userManager.FindByEmailAsync(model.Email);
-        if (existingUser != null)
-            return BadRequest("User already exists.");
-
-        var user = new UserEntity
-        {
-            UserName = model.UserName,
-            Email = model.Email,
-            FirstName = model.FirstName,
-            LastName = model.LastName,
-            Image = await imageService.UploadImageAsync(model.Image)
-        };
-
-        var res = await userManager.CreateAsync(user, model.Password);
-        if (!res.Succeeded)
-            return BadRequest(res.Errors);
-
-        if (!await roleManager.RoleExistsAsync("User"))
-            await roleManager.CreateAsync(new RoleEntity("User"));
-        await userManager.AddToRoleAsync(user, "User");
-
-        var response = await jwtTokenService.CreateAuthResponse(user);
-        */
-        var response = await userService.Register(model);
+        
+        var response = await userService.Register(model, ct);
         return Ok(response);
     }
 
     [HttpPost]
     [Authorize]
     [Consumes("multipart/form-data")]
-    public async Task<IActionResult> EditProfile([FromForm] EditProfileModel model)
+    public async Task<IActionResult> EditProfile([FromForm] EditProfileModel model,  CancellationToken ct)
     {
-        var response = await userService.EditProfileAsync(model);
+        var response = await userService.EditProfileAsync(model, ct);
         return Ok(response); 
     }
     
     [HttpPost]
-    public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequestModel model)
+    public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequestModel model,  CancellationToken ct)
     {
         try
         {
@@ -85,9 +56,9 @@ public class UserController
     }
     
     [HttpPost]
-    public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequestModel model)
+    public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequestModel model,  CancellationToken ct)
     {
-        var result = await googleAuthService.LoginByGoogleAsync(model.IdToken);
+        var result = await googleAuthService.LoginByGoogleAsync(model.IdToken, ct);
         if (result == null)
             return BadRequest(new { Status = 400, Errors = new { Email = "Помилка реєстрації" } });
 
@@ -95,9 +66,9 @@ public class UserController
     }
 
     [HttpPost]
-    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordModel model)
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordModel model,  CancellationToken ct)
     {
-        bool res = await userService.ForgotPasswordAsync(model);
+        bool res = await userService.ForgotPasswordAsync(model, ct);
         if (res)
         {
             return Ok();
@@ -114,9 +85,9 @@ public class UserController
     }
 
     [HttpPost]
-    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordModel model)
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordModel model,  CancellationToken ct)
     {
-        var isTry = await userService.ResetPasswordAsync(model);
+        var isTry = await userService.ResetPasswordAsync(model, ct);
         if (!isTry)
         {
             return BadRequest(new
@@ -131,23 +102,25 @@ public class UserController
 
     [HttpGet]
     [Authorize]
-    public async Task<IActionResult> GetUser()
+    public async Task<IActionResult> GetUser(CancellationToken ct)
     {
-        var user = await userService.GetUserProfileAsync();
+        var user = await userService.GetUserProfileAsync(ct);
         return Ok(user);
     }
+    [HttpGet("{userId}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetUserById(CancellationToken ct)
+    {
+        var user = await userService.GetUserProfileAsync(ct);
+        return Ok(user);
+    }
+    
     [HttpPost("link-telegram")]
     [Authorize]
-    public async Task<IActionResult> LinkTelegram([FromBody] LinkTelegramModel model)
+    public async Task<IActionResult> LinkTelegram([FromBody] LinkTelegramModel model,  CancellationToken ct)
     {
-        /*
-        var userId = await authService.GetUserIdAsync();
-        var user = await userManager.FindByIdAsync(userId.ToString());
-    
-        user.TelegramChatId = model.ChatId;
-        await userManager.UpdateAsync(user);
-        */
-        await userService.LinkTelegram(model);
+        
+        await userService.LinkTelegram(model, ct);
         return Ok();
     }
     

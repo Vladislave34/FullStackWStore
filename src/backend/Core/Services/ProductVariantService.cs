@@ -20,23 +20,23 @@ public class ProductVariantService(
             productImageService
     ) : IProductVariantServices
 {
-    public async Task AddProductVariant(ProductVariantAddUpdateModel model)
+    public async Task AddProductVariant(ProductVariantAddUpdateModel model,  CancellationToken ct)
     {
         var entity = mapper.Map<ProductVariantEntity>(model);
-        await context.ProductVariants.AddAsync(entity);
-        await context.SaveChangesAsync();
+        await context.ProductVariants.AddAsync(entity, ct);
+        await context.SaveChangesAsync(ct);
 
         if (model.Images.Any())
         {
             await productImageService.AddAllImages(entity.Id,
-                model.Images.Select(f => new ProductVariantImageAddModel() { file = f }).ToList());
+                model.Images.Select(f => new ProductVariantImageAddModel() { file = f }).ToList(), ct);
         }
 
-        // ключова зміна: перезавантажуємо entity з актуальними зображеннями
+        
         var reloaded = await context.ProductVariants
             .Include(x => x.Image)
             .AsNoTracking()
-            .FirstAsync(x => x.Id == entity.Id);
+            .FirstAsync(x => x.Id == entity.Id, ct);
 
         var variant = mapper.Map<ProductVariantItemModel>(reloaded);
         await redisService.SetAsync($"productvariant:{variant.Id}", variant, TimeSpan.FromMinutes(10));
@@ -45,38 +45,40 @@ public class ProductVariantService(
         await redisService.RemoveByPrefixAsync($"product:");
     }
 
-    public async Task UpdateProductVariant(Guid id, ProductVariantAddUpdateModel model)
+    public async Task UpdateProductVariant(Guid id, ProductVariantAddUpdateModel model,  CancellationToken ct)
     {
         var entity = await context.ProductVariants
-            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
 
         if (entity == null)
             throw new Exception("ProductVariant not found");
 
         mapper.Map(model, entity);
         await productImageService.UpdateAllImages(entity.Id,
-            model.Images.Select(f => new ProductVariantImageAddModel() { file = f }).ToList());
+            model.Images.Select(f => new ProductVariantImageAddModel() { file = f }).ToList(), ct);
 
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
 
-        // перезавантажуємо з актуальними зображеннями
+        
         var reloaded = await context.ProductVariants
             .Include(x => x.Image)
             .AsNoTracking()
-            .FirstAsync(x => x.Id == entity.Id);
+            .FirstAsync(x => x.Id == entity.Id, ct);
 
         var variant = mapper.Map<ProductVariantItemModel>(reloaded);
         await redisService.SetAsync($"productvariant:{entity.Id}", variant, TimeSpan.FromMinutes(10));
         await redisService.RemoveByPrefixAsync($"productvariants:{entity.ProductId}");
         await redisService.RemoveByPrefixAsync($"products:");
         await redisService.RemoveByPrefixAsync($"product:");
+        await redisService.RemoveByPrefixAsync($"order:");
+        await redisService.RemoveByPrefixAsync($"orders");
     }
 
-    public async Task RemoveProductVariant(Guid id)
+    public async Task RemoveProductVariant(Guid id,  CancellationToken ct)
     {
         var entity = await context.ProductVariants
             .Include(x => x.Image)
-            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
 
         if (entity == null)
             throw new Exception("ProductVariant not found");
@@ -86,33 +88,33 @@ public class ProductVariantService(
         foreach (var img in entity.Image)
         {
             img.IsDeleted = true;
-            await productImageService.DeleteImage(img.Id);
+            await productImageService.DeleteImage(img.Id, ct);
         }
 
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
         await redisService.RemoveAsync($"productvariant:{id}");
         await redisService.RemoveByPrefixAsync($"productvariants:{entity.ProductId}");
     }
 
-    public async Task RemoveAllProductVariants()
+    public async Task RemoveAllProductVariants(CancellationToken ct)
     {
         var entities = await context.ProductVariants
             .Where(x => !x.IsDeleted)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         foreach (var entity in entities)
         {
             entity.IsDeleted = true;
-            await productImageService.DeleteImage(entity.Id);
+            await productImageService.DeleteImage(entity.Id, ct);
             await redisService.RemoveAsync($"productvariant:{entity.Id}");
         }
 
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
         await redisService.RemoveByPrefixAsync("productvariants:");
     }
 
     public async Task<IEnumerable<ProductVariantItemModel>> GetAllProductVariantsByProductId(
-        Guid productId)
+        Guid productId,  CancellationToken ct)
     {
         string key = $"productvariants:{productId}";
         var cached = await redisService.GetAsync<IEnumerable<ProductVariantItemModel>>(key);
@@ -126,7 +128,7 @@ public class ProductVariantService(
             .OrderBy(x => x.CreatedAt)
             .Include(x => x.Image)
             .ProjectTo<ProductVariantItemModel>(mapper.ConfigurationProvider)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         
 
@@ -134,7 +136,7 @@ public class ProductVariantService(
         return productVariants;
     }
 
-    public async Task<ProductVariantItemModel> GetProductVariantById(Guid id)
+    public async Task<ProductVariantItemModel> GetProductVariantById(Guid id,  CancellationToken ct)
     {
         string key = $"productvariant:{id}";
         var cache = await redisService.GetAsync<ProductVariantItemModel>(key);
@@ -142,7 +144,7 @@ public class ProductVariantService(
 
         var entity = await context.ProductVariants
             .Include(x => x.Image)
-            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
 
         var variant = mapper.Map<ProductVariantItemModel>(entity);
         await redisService.SetAsync(key, variant, TimeSpan.FromMinutes(10));

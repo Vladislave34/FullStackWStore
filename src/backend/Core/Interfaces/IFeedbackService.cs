@@ -4,13 +4,13 @@ namespace Core.Interfaces;
 
 public interface IFeedbackService
 {
-    Task AddFeedback(FeedbackAddUpdateModel model);
-    Task UpdateFeedback(Guid id, FeedbackAddUpdateModel model);
-    Task RemoveFeedback(Guid id);
+    Task AddFeedback(FeedbackAddUpdateModel model,  CancellationToken ct);
+    Task UpdateFeedback(Guid id, FeedbackAddUpdateModel model,  CancellationToken ct);
+    Task RemoveFeedback(Guid id,  CancellationToken ct);
     
-    Task RemoveAllFeedbacks();
+    Task RemoveAllFeedbacks(CancellationToken ct);
     
-    Task<IEnumerable<FeedbackItemModel>> GetAllFeedbacksByProductId(Guid productId);
+    Task<IEnumerable<FeedbackItemModel>> GetAllFeedbacksByProductId(Guid productId,  CancellationToken ct);
     
-    Task<FeedbackItemModel> GetFeedbackById(Guid id);
+    Task<FeedbackItemModel> GetFeedbackById(Guid id,  CancellationToken ct);
 }

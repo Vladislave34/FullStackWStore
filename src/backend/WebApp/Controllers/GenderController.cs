@@ -16,9 +16,9 @@ public class GenderController(IGenderService genderService) :  ControllerBase
         Request.Headers["Accept-Language"].FirstOrDefault() ?? "en";
 
     [HttpGet]
-    public async Task<IActionResult> GetGenders()
+    public async Task<IActionResult> GetGenders(CancellationToken ct)
     {
-        var genders = await genderService.GetAllGenders(Lang);
+        var genders = await genderService.GetAllGenders(Lang, ct);
         return Ok(genders);
     }
 }

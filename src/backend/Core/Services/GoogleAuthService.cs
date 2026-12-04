@@ -17,7 +17,7 @@ public class GoogleAuthService(IJwtTokenService tokenService,
    IEmailSender smtpService
 ) : IGoogleAuthService
 {
-   public async Task<AuthResponseModel> LoginByGoogleAsync(string token)
+   public async Task<AuthResponseModel> LoginByGoogleAsync(string token, CancellationToken ct)
    {
       using (var httpClient = new HttpClient())
       {
@@ -51,7 +51,7 @@ public class GoogleAuthService(IJwtTokenService tokenService,
             var user = mapper.Map<UserEntity>(googleUser);
             if (!string.IsNullOrEmpty(googleUser.Picture))
             {
-               await imageService.UploadImageFromUrlAsync(googleUser.Picture);
+               await imageService.UploadImageFromUrlAsync(googleUser.Picture, ct);
             }
 
             var res = await userManager.CreateAsync(user);

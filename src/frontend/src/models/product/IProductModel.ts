@@ -1,4 +1,5 @@
 import IProductVariantModel from "@/models/product/variant/IProductVariantModel";
+import IFeedbackModel from "@/models/feedback/IFeedbackModel";
 
 
 export default interface IProductModel {
@@ -12,6 +13,7 @@ export default interface IProductModel {
     gender: string;
     genderUk: string;
     isFavourite?: boolean;
+    feedbacks?: IFeedbackModel[];
     variants?: IProductVariantModel[];
 }
 

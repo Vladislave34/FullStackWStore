@@ -10,8 +10,8 @@ const nextConfig: NextConfig = {
                 },
                 {
                     protocol: "http",
-                    hostname: "localhost",
-                    port: "5125",
+                    hostname: "192.168.64.3",
+                    port: "9000",
                 },
             ],
         },

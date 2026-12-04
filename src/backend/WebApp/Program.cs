@@ -10,9 +10,11 @@ using Core.Models.StoreImage;
 using Core.Models.User;
 using Core.Seeder;
 using Core.Services;
+using Core.Validators;
 using Domain;
 using Domain.Entities;
 using Domain.Entities.Identity;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -23,14 +25,15 @@ using Microsoft.OpenApi;
 using Microsoft.OpenApi.Models;
 using Nest;
 using StackExchange.Redis;
+using WebApplication1.Filters;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Logger for startup-time errors, before the main DI container is fully built
+
 using var startupLoggerFactory = LoggerFactory.Create(cfg => cfg.AddConsole());
 var startupLogger = startupLoggerFactory.CreateLogger("Startup");
 
-// Add services
+
 builder.Services.AddEndpointsApiExplorer();
 
 try
@@ -45,7 +48,7 @@ catch (Exception ex)
 }
 
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
@@ -182,7 +185,26 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IStatisticService, StatisticService>();
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
-
+builder.Services.AddValidatorsFromAssemblyContaining<Program>(
+    filter: result => result.ValidatorType != typeof(ColorValidator));
+builder.Services.AddValidatorsFromAssemblyContaining<Program>(
+    filter: result => result.ValidatorType != typeof(CategoryValidator));
+builder.Services.AddValidatorsFromAssemblyContaining<AddressValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<CartItemValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<FeedbackValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<OrderValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<PaymentValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>(
+    filter: result => result.ValidatorType != typeof(ProductValidator));
+builder.Services.AddValidatorsFromAssemblyContaining<ProductVariantValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>(
+    filter: result => result.ValidatorType != typeof(SizeValidator));
+builder.Services.AddValidatorsFromAssemblyContaining<Program>(
+    filter: result => result.ValidatorType != typeof(StoreValidator));
+builder.Services.AddValidatorsFromAssemblyContaining<LoginValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<RegisterValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<EditProfileValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<ResetPasswordValidator>();
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.SuppressModelStateInvalidFilter = true;
@@ -283,7 +305,7 @@ if (app.Environment.IsDevelopment())
 {
     try
     {
-        await DataSeeder.SeedAsync(app.Services);
+        await DataSeeder.SeedAsync(app.Services, CancellationToken.None);
     }
     catch (Exception ex)
     {

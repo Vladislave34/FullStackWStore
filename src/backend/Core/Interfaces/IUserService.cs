@@ -5,16 +5,15 @@ namespace Core.Interfaces;
 
 public interface IUserService
 {
-    Task<UserItemModel> GetUserProfileAsync();
-    Task<bool> ForgotPasswordAsync(ForgotPasswordModel model);
-    Task<bool> ResetPasswordAsync(ResetPasswordModel model);
-    Task<AuthResponseModel> EditProfileAsync(EditProfileModel model);
+    Task<UserItemModel> GetUserProfileAsync(CancellationToken ct);
+    Task<bool> ForgotPasswordAsync(ForgotPasswordModel model, CancellationToken ct);
+    Task<bool> ResetPasswordAsync(ResetPasswordModel model, CancellationToken ct);
+    Task<AuthResponseModel> EditProfileAsync(EditProfileModel model, CancellationToken ct);
     
-    Task<AuthResponseModel> Register(RegisterModel model);
-    Task<AuthResponseModel> Login(LoginModel model);
-    Task LinkTelegram(LinkTelegramModel model);
+    Task<AuthResponseModel> Register(RegisterModel model, CancellationToken ct);
+    Task<AuthResponseModel> Login(LoginModel model, CancellationToken ct);
+    Task LinkTelegram(LinkTelegramModel model, CancellationToken ct);
     
+    Task<UserItemModel> GetUserById(Guid userId, CancellationToken ct);
     
-
-    //public Task<SearchResult<UserItemModel>> SearchAsync(UserSearchModel model);
 }

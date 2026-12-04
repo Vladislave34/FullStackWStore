@@ -4,12 +4,12 @@ namespace Core.Interfaces;
 
 public interface IColorService
 {
-    Task AddColor(ColorAddUpdateModel model);
-    Task UpdateColor(ColorAddUpdateModel model);
-    Task RemoveColor(Guid id);
-    Task RemoveAllColors();
+    Task AddColor(ColorAddUpdateModel model, CancellationToken ct);
+    Task UpdateColor(ColorAddUpdateModel model, CancellationToken ct);
+    Task RemoveColor(Guid id, CancellationToken ct);
+    Task RemoveAllColors(CancellationToken ct);
     
-    Task<IEnumerable<ColorItemModel>> GetAllColors(string lang);
+    Task<IEnumerable<ColorItemModel>> GetAllColors(string lang, CancellationToken ct);
     
-    Task<ColorItemModel> GetColorById(Guid id, string lang);
+    Task<ColorItemModel> GetColorById(Guid id, string lang, CancellationToken ct);
 }

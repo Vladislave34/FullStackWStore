@@ -1,3 +1,4 @@
+using Core.Models.Feedback;
 using Core.Models.ProductVariant;
 using Domain.Entities;
 
@@ -19,6 +20,7 @@ public class ProductItemModel
     
     public string? Store { get; set; }
     public List<ProductVariantItemModel> Variants { get; set; } = new();
+    public List<FeedbackItemModel> Feedbacks { get; set; } = new();
     public bool? IsFavourite { get; set; }
 
 }

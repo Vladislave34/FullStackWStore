@@ -7,9 +7,9 @@ namespace WebApplication1.Controlers;
 public class SalesController(ISaleService saleService) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetSales()
+    public async Task<IActionResult> GetSales(CancellationToken ct)
     {
-        var sales = await saleService.GetSales();
+        var sales = await saleService.GetSales(ct);
         return Ok(sales);
     }
 }

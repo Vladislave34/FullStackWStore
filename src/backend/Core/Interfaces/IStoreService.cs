@@ -6,13 +6,13 @@ namespace Core.Interfaces;
 
 public interface IStoreService
 {
-    Task<AuthResponseModel> AddStore(StoreAddUpdateModel model);
-    Task UpdateStore(Guid id, StoreAddUpdateModel model);
-    Task RemoveStore(Guid id);
-    Task RemoveAllStores();
+    Task<AuthResponseModel> AddStore(StoreAddUpdateModel model, CancellationToken ct);
+    Task UpdateStore(Guid id, StoreAddUpdateModel model, CancellationToken ct);
+    Task RemoveStore(Guid id, CancellationToken ct);
+    Task RemoveAllStores(CancellationToken ct);
     
-    Task<IEnumerable<StoreItemModel>> GetAllStores();
+    Task<IEnumerable<StoreItemModel>> GetAllStores(CancellationToken ct);
     
-    Task<StoreItemModel> GetStoreById(Guid id);
-    Task<StoreItemModel> GetStoreByUserId();
+    Task<StoreItemModel> GetStoreById(Guid id, CancellationToken ct);
+    Task<StoreItemModel> GetStoreByUserId(CancellationToken ct);
 }

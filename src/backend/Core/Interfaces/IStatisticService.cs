@@ -4,6 +4,6 @@ namespace Core.Interfaces;
 
 public interface IStatisticService
 {
-    Task<ICollection<StatisticIncomeRequest>> GetStatistics(int days);
-    Task<ICollection<StatisticIncomeByCategoryRequest>> GetStatisticsByCategory();
+    Task<ICollection<StatisticIncomeRequest>> GetStatistics(int days, CancellationToken ct);
+    Task<ICollection<StatisticIncomeByCategoryRequest>> GetStatisticsByCategory(CancellationToken ct);
 }

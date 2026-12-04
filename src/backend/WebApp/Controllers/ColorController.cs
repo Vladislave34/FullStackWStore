@@ -13,44 +13,44 @@ public class ColorController(IColorService colorService) : ControllerBase
         Request.Headers["Accept-Language"].FirstOrDefault() ?? "en";
     [HttpGet]
     [AllowAnonymous]
-    public async Task<IActionResult> GetColors()
+    public async Task<IActionResult> GetColors(CancellationToken ct)
     {
-        var list = await colorService.GetAllColors(Lang);
+        var list = await colorService.GetAllColors(Lang, ct);
         return Ok(list);
     }
 
     [HttpGet("{id}")]
     [AllowAnonymous]
-    public async Task<IActionResult> GetColor(Guid id)
+    public async Task<IActionResult> GetColor(Guid id, CancellationToken ct)
     {
-        var entity = await colorService.GetColorById(id, Lang);
+        var entity = await colorService.GetColorById(id, Lang, ct);
         return Ok(entity);
     }
 
     [HttpPost]
-    public async Task<IActionResult> AddColor(ColorAddUpdateModel model)
+    public async Task<IActionResult> AddColor(ColorAddUpdateModel model, CancellationToken ct)
     {
-        await colorService.AddColor(model);
+        await colorService.AddColor(model, ct);
         return Ok();
     }
 
     [HttpPut]
-    public async Task<IActionResult> UpdateColor(ColorAddUpdateModel model)
+    public async Task<IActionResult> UpdateColor(ColorAddUpdateModel model, CancellationToken ct)
     {
-        await colorService.UpdateColor(model);
+        await colorService.UpdateColor(model, ct);
         return Ok();
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> RemoveColor(Guid id)
+    public async Task<IActionResult> RemoveColor(Guid id, CancellationToken ct)
     {
-        await colorService.RemoveColor(id);
+        await colorService.RemoveColor(id, ct);
         return Ok();
     }
     [HttpDelete]
-    public async Task<IActionResult> RemoveAllColors()
+    public async Task<IActionResult> RemoveAllColors(CancellationToken ct)
     {
-        await colorService.RemoveAllColors();
+        await colorService.RemoveAllColors(ct);
         return Ok();
     }
 }

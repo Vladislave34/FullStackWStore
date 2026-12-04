@@ -41,7 +41,7 @@ export const orderApi = createApi({
         updateStatus: builder.mutation<void, {id: string, status: string}>({
             query: (model)=>({
                 url: `UpdateOrderStatus/${model.id}`,
-                method: "PUT",
+                method: "PATCH",
                 body: {status: model.status}
             }),
             invalidatesTags: ['Order']

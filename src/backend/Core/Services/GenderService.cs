@@ -9,7 +9,7 @@ namespace Core.Services;
 
 public class GenderService(AppStoreContext context, IMapper mapper, IRedisService redisService) : IGenderService
 {
-    public async Task<List<GenderItemModel>> GetAllGenders(string lng)
+    public async Task<List<GenderItemModel>> GetAllGenders(string lng, CancellationToken ct)
     {
         string key = $"genders:all:{lng}";
         var cache = await redisService.GetAsync<List<GenderItemModel>>(key);
@@ -18,7 +18,7 @@ public class GenderService(AppStoreContext context, IMapper mapper, IRedisServic
         var genders = await context.Genders
             .Where(x => !x.IsDeleted)
             .ProjectTo<GenderItemModel>(mapper.ConfigurationProvider)
-            .ToListAsync();
+            .ToListAsync(ct);
         var localized = genders.Select(c => Localize(c, lng)).ToList();
         await redisService.SetAsync(key, localized, TimeSpan.FromMinutes(10));
         return localized;

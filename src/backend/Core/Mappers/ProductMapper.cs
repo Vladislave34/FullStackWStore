@@ -1,4 +1,5 @@
 using AutoMapper;
+using Core.Models.Feedback;
 using Core.Models.Product;
 using Core.Models.ProductVariant;
 using Domain;
@@ -30,6 +31,11 @@ public class ProductMapper  : Profile
             .ForMember(x => x.SizeName, opt => opt.MapFrom(src => src.Size.Name))
             .ForMember(dest => dest.Sale,
                 opt => opt.MapFrom(src => src.Sale.Percent == null ? 0 : src.Sale.Percent));
+        CreateMap<FeedbackEntity, FeedbackItemModel>()
+            .ForMember(x=>x.UserName,
+                opt=>opt.MapFrom(x=>x.User.UserName))
+            .ForMember(x => x.Images,
+                opt => opt.MapFrom(s => s.Images.Where(i => !i.IsDeleted).Select(f => f.Path)));
         CreateMap<ProductAddUpdateModel, ProductEntity>();
         CreateMap<ProductEntity, ProductSearchModel>();
         CreateMap<ProductVariantEntity, ProductVariantSearchModel>();

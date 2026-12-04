@@ -16,7 +16,7 @@ public class PaymentService(IAuthService authService, AppStoreContext context, I
     private const string key1 = "payments";
     
     
-    public async Task<ICollection<PaymentItemModel>> GetCardByUser()
+    public async Task<ICollection<PaymentItemModel>> GetCardByUser(CancellationToken ct)
     {
         Guid userId = await authService.GetUserIdAsync();
         
@@ -27,39 +27,39 @@ public class PaymentService(IAuthService authService, AppStoreContext context, I
         var items = await context.Payments
             .Where(x => x.UserId == userId && !x.IsDeleted)
             .ProjectTo<PaymentItemModel>(mapper.ConfigurationProvider)
-            .ToListAsync();
+            .ToListAsync(ct);
         await redisService.SetAsync($"{key1}:{userId}", items,  TimeSpan.FromMinutes(10));
         return items;
     }
-    public async Task AddCard(PaymentAddUpdateModel model)
+    public async Task AddCard(PaymentAddUpdateModel model, CancellationToken ct)
     {
         if(model == null) return;
         Guid userId = await authService.GetUserIdAsync();
         var entity = mapper.Map<PaymentEntity>(model);
         entity.UserId = userId;
-        await context.Payments.AddAsync(entity);
-        await context.SaveChangesAsync();
+        await context.Payments.AddAsync(entity, ct);
+        await context.SaveChangesAsync(ct);
         await redisService.RemoveAsync($"{key1}:{userId}");
         
     }
 
-    public async Task UpdateCard(Guid id, PaymentAddUpdateModel model)
+    public async Task UpdateCard(Guid id, PaymentAddUpdateModel model, CancellationToken ct)
     {
         if(model == null) return;
         Guid userId = await authService.GetUserIdAsync();
-        var entity = await context.Payments.FirstOrDefaultAsync(x=>x.Id == id && !x.IsDeleted);
+        var entity = await context.Payments.FirstOrDefaultAsync(x=>x.Id == id && !x.IsDeleted, ct);
         mapper.Map(model, entity);
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
         await redisService.RemoveAsync($"{key1}:{userId}");
     }
 
-    public async Task DeleteCard(Guid id)
+    public async Task DeleteCard(Guid id, CancellationToken ct)
     {
         Guid userId = await authService.GetUserIdAsync();
-        var entity = await context.Payments.FirstOrDefaultAsync(x=>x.Id == id && !x.IsDeleted);
+        var entity = await context.Payments.FirstOrDefaultAsync(x=>x.Id == id && !x.IsDeleted, ct);
         if (entity == null) return;
         entity.IsDeleted = true;
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
         await redisService.RemoveAsync($"{key1}:{userId}");
     }
 }

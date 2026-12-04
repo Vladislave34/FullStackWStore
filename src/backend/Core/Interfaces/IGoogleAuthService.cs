@@ -5,5 +5,5 @@ namespace Core.Interfaces;
 
 public interface IGoogleAuthService
 {
-    Task<AuthResponseModel> LoginByGoogleAsync(string token);
+    Task<AuthResponseModel> LoginByGoogleAsync(string token, CancellationToken ct);
 }

@@ -11,56 +11,55 @@ namespace WebApplication1.Controlers;
 [Authorize]
 public class CartItemController(ICartItemService cartItemService) : ControllerBase
 {
-    private string Lang =>
-        Request.Headers["Accept-Language"].FirstOrDefault() ?? "en";
+    
     [HttpGet]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetCartItems()
+    public async Task<IActionResult> GetCartItems(CancellationToken ct)
     {
-        var list = await cartItemService.GetAllCartItems();
+        var list = await cartItemService.GetAllCartItems(ct);
         return Ok(list);
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetCartItemById(Guid id)
+    public async Task<IActionResult> GetCartItemById(Guid id, CancellationToken ct)
     {
-        var entity = await cartItemService.GetCartItemById(id);
+        var entity = await cartItemService.GetCartItemById(id, ct);
         return Ok(entity);
     }
 
     [HttpPost]
     
-    public async Task<IActionResult> AddCartItem(CartItemAddUpdateModel model)
+    public async Task<IActionResult> AddCartItem(CartItemAddUpdateModel model, CancellationToken ct)
     {
-        await cartItemService.AddCartItem(model);
+        await cartItemService.AddCartItem(model, ct);
         return Ok();
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateCartItem(Guid id, CartItemAddUpdateModel model)
+    public async Task<IActionResult> UpdateCartItem(Guid id, CartItemAddUpdateModel model,  CancellationToken ct)
     {
-        await cartItemService.UpdateCartItem(id, model);
+        await cartItemService.UpdateCartItem(id, model, ct);
         return Ok();
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> RemoveCartItem(Guid id)
+    public async Task<IActionResult> RemoveCartItem(Guid id, CancellationToken ct)
     {
-        await cartItemService.RemoveCartItem(id);
+        await cartItemService.RemoveCartItem(id, ct);
         return Ok();
     }
 
     [HttpDelete]
-    public async Task<IActionResult> RemoveAllCartItems()
+    public async Task<IActionResult> RemoveAllCartItems(CancellationToken ct)
     {
-        await cartItemService.RemoveAllCartItems();
+        await cartItemService.RemoveAllCartItems(ct);
         return Ok();
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAllCartItemsByUser()
+    public async Task<IActionResult> GetAllCartItemsByUser(CancellationToken ct)
     {
-        var list = await cartItemService.GetCartItemsByUser();
+        var list = await cartItemService.GetCartItemsByUser(ct);
         return Ok(list);
     }
 

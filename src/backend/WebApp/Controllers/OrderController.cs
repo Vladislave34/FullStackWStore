@@ -19,7 +19,7 @@ public class OrderController(IOrderService orderService) : ControllerBase
         return Ok();
     }
 
-    [HttpPut("{id}")]
+    [HttpPatch("{id}")]
     [Authorize(Roles = "Admin,StoreOwner")]
     public async Task<IActionResult> UpdateOrderStatus(Guid id, [FromBody] UpdateOrderStatusModel model)
     {

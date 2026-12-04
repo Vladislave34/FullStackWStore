@@ -2,8 +2,10 @@ using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Core.Interfaces;
 using Core.Models.Product;
+using Core.Validators;
 using Domain;
 using Domain.Entities;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
 
@@ -19,6 +21,8 @@ public class ProductService(
             .Include(x => x.CategoryEntity)
             .Include(x => x.Store)
             .Include(x => x.GenderEntity)
+            .Include(x => x.Feedbacks)
+            .ThenInclude(x=>x.User)
             .Include(x => x.Variants).ThenInclude(v => v.Color)
             .Include(x => x.Variants).ThenInclude(v => v.Size)
             .Include(x => x.Variants).ThenInclude(v => v.Sale)
@@ -56,22 +60,24 @@ public class ProductService(
         }
     }
 
-    public async Task AddProduct(ProductAddUpdateModel model)
+    public async Task AddProduct(ProductAddUpdateModel model, CancellationToken ct)
     {
+        var validator = new ProductValidator(context, authService);
+        await validator.ValidateAndThrowAsync(model, ct);
         var entity = mapper.Map<ProductEntity>(model);
-        await context.Products.AddAsync(entity);
-        await context.SaveChangesAsync();
+        await context.Products.AddAsync(entity, ct);
+        await context.SaveChangesAsync(ct);
 
         var fullEntity = await ProductWithIncludes()
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == entity.Id);
+            .FirstOrDefaultAsync(x => x.Id == entity.Id, ct);
 
         await searchService.IndexProductAsync(fullEntity!);
 
         var productEn = mapper.Map<ProductItemModel>(fullEntity!);
         var productUk = Localize(mapper.Map<ProductItemModel>(fullEntity!), "uk");
 
-        // IsFavourite тут завжди null/false - товар щойно створений, ще ні в кого немає в улюблених
+        
         productEn.IsFavourite = null;
         productUk.IsFavourite = null;
 
@@ -81,20 +87,21 @@ public class ProductService(
         await redisService.RemoveByPrefixAsync($"products:store:{entity.StoreId}:");
     }
 
-    public async Task UpdateProduct(Guid id, ProductAddUpdateModel model)
+    public async Task UpdateProduct(Guid id, ProductAddUpdateModel model,  CancellationToken ct)
     {
         var userId = await authService.GetUserIdAsync();
-        var entity = await context.Products.FindAsync(id)
+        var entity = await context.Products.FindAsync(id, ct)
             ?? throw new Exception("Product not found");
         if(entity.Store.OwnerId != userId) throw new Exception("This product is not owned by the user");
-
+        var validator = new ProductValidator(context, authService, excludeId: entity.Id);
+        await validator.ValidateAndThrowAsync(model,  ct);
         mapper.Map(model, entity);
         entity.UpdatedAt = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Utc);
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
 
         var fullEntity = await ProductWithIncludes()
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == id);
+            .FirstOrDefaultAsync(x => x.Id == id, ct);
 
         await searchService.IndexProductAsync(fullEntity!);
 
@@ -110,13 +117,13 @@ public class ProductService(
         await redisService.RemoveByPrefixAsync($"products:store:{entity.StoreId}:");
     }
 
-    public async Task RemoveProduct(Guid id)
+    public async Task RemoveProduct(Guid id,  CancellationToken ct)
     {
-        var entity = await context.Products.FindAsync(id)
+        var entity = await context.Products.FindAsync(id, ct)
             ?? throw new Exception("Product not found");
 
         entity.IsDeleted = true;
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
         await searchService.DeleteProductAsync(id);
         await redisService.RemoveAsync($"product:{id}:en");
         await redisService.RemoveAsync($"product:{id}:uk");
@@ -125,9 +132,9 @@ public class ProductService(
         await redisService.RemoveByPrefixAsync("products:category:");
     }
 
-    public async Task RemoveAllProducts()
+    public async Task RemoveAllProducts(CancellationToken ct)
     {
-        var entities = await context.Products.ToListAsync();
+        var entities = await context.Products.ToListAsync(ct);
         var storeIds = entities.Select(e => e.StoreId).Distinct().ToList();
 
         foreach (var entity in entities)
@@ -138,7 +145,7 @@ public class ProductService(
             await searchService.DeleteProductAsync(entity.Id);
         }
 
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
         await redisService.RemoveByPrefixAsync("products:all:");
         await redisService.RemoveByPrefixAsync("products:category:");
         foreach (var storeId in storeIds)
@@ -147,7 +154,7 @@ public class ProductService(
         }
     }
 
-    public async Task<PageResult<ProductItemModel>> GetAllProducts(string lang, int pageNumber = 1, int pageSize = 10)
+    public async Task<PageResult<ProductItemModel>> GetAllProducts(string lang, CancellationToken ct, int pageNumber = 1, int pageSize = 10)
     {
         string key = $"products:all:{lang}:{pageNumber}:{pageSize}";
         var cached = await redisService.GetAsync<PageResult<ProductItemModel>>(key);
@@ -161,7 +168,7 @@ public class ProductService(
         }
 
         var query = context.Products.Where(x => !x.IsDeleted);
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(ct);
 
         var products = await ProductWithIncludes()
             .Where(x => !x.IsDeleted)
@@ -169,7 +176,7 @@ public class ProductService(
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .AsNoTracking()
-            .ToListAsync();
+            .ToListAsync(ct);
 
         var mapped = mapper.Map<List<ProductItemModel>>(products);
         var localized = mapped.Select(p => Localize(p, lang)).ToList();
@@ -189,7 +196,7 @@ public class ProductService(
     }
 
     public async Task<PageResult<ProductItemModel>> GetAllProducts(string lang, string? query,
-        Guid? categoryId, Guid? genderId, Guid? colorId, Guid? sizeId,
+        Guid? categoryId, Guid? genderId, Guid? colorId, Guid? sizeId, CancellationToken ct,
          int pageNumber = 1, int pageSize = 10)
     {
         string key = $"products:category:{categoryId}:gender:{genderId}:color:{colorId}:size:{sizeId}:query:{query}:{lang}:{pageNumber}:{pageSize}";
@@ -207,7 +214,7 @@ public class ProductService(
         var entities = await ProductWithIncludes()
             .Where(x => ids.Contains(x.Id) && !x.IsDeleted)
             .AsNoTracking()
-            .ToListAsync();
+            .ToListAsync(ct);
 
         var mapped = mapper.Map<List<ProductItemModel>>(entities);
 
@@ -233,7 +240,7 @@ public class ProductService(
     }
 
     public async Task<PageResult<ProductItemModel>> GetAllProducts(string lang, string? query, Guid? categoryId,
-        Guid? genderId, bool? hasSale, Guid? colorId, Guid? sizeId,
+        Guid? genderId, bool? hasSale, Guid? colorId, Guid? sizeId, CancellationToken ct,
         int pageNumber = 1, int pageSize = 10)
     {
         string key = $"products:category:{categoryId}:gender:{genderId}:color:{colorId}:size:{sizeId}:hasSale:{hasSale}:query:{query}:{lang}:{pageNumber}:{pageSize}";
@@ -252,7 +259,7 @@ public class ProductService(
         var entities = await ProductWithIncludes()
             .Where(x => ids.Contains(x.Id) && !x.IsDeleted)
             .AsNoTracking()
-            .ToListAsync();
+            .ToListAsync(ct);
 
         var mapped = mapper.Map<List<ProductItemModel>>(entities);
 
@@ -294,7 +301,7 @@ public class ProductService(
     }
 
 
-    public async Task<ProductItemModel> GetProductById(Guid id, string lang)
+    public async Task<ProductItemModel> GetProductById(Guid id, string lang,  CancellationToken ct)
     {
         string key = $"product:{id}:{lang}";
         var cache = await redisService.GetAsync<ProductItemModel>(key);
@@ -310,7 +317,7 @@ public class ProductService(
         var product = await context.Products
                           .Where(x => x.Id == id && !x.IsDeleted)
                           .ProjectTo<ProductItemModel>(mapper.ConfigurationProvider)
-                          .FirstOrDefaultAsync()
+                          .FirstOrDefaultAsync(ct)
                       ?? throw new Exception("Product not found");
 
         product = Localize(product, lang);
@@ -320,7 +327,7 @@ public class ProductService(
         return product;
     }
 
-    public async Task<PageResult<ProductItemModel>> GetProductsByStoreId(Guid storeId, string lang,
+    public async Task<PageResult<ProductItemModel>> GetProductsByStoreId(Guid storeId, string lang,  CancellationToken ct,
         int pageNumber = 1, int pageSize = 10)
     {
         string key = $"products:store:{storeId}:{lang}:{pageNumber}:{pageSize}";
@@ -334,7 +341,7 @@ public class ProductService(
         }
 
         var query = context.Products.Where(x => !x.IsDeleted && x.StoreId == storeId);
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(ct);
 
         var products = await ProductWithIncludes()
             .Where(x => !x.IsDeleted && x.StoreId == storeId)
@@ -342,7 +349,7 @@ public class ProductService(
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .AsNoTracking()
-            .ToListAsync();
+            .ToListAsync(ct);
 
         var mapped = mapper.Map<List<ProductItemModel>>(products);
         var localized = mapped.Select(p => Localize(p, lang)).ToList();
@@ -360,7 +367,7 @@ public class ProductService(
         return result;
     }
 
-    public async Task<PageResult<ProductItemModel>> GetProductsByStoreId(Guid storeId, string lang, Guid categoryId,
+    public async Task<PageResult<ProductItemModel>> GetProductsByStoreId(Guid storeId, string lang, Guid categoryId, CancellationToken ct,
         int pageNumber = 1, int pageSize = 10)
     {
         string key = $"products:store:{storeId}:category:{categoryId}:{lang}:{pageNumber}:{pageSize}";
@@ -374,7 +381,7 @@ public class ProductService(
         }
 
         var query = context.Products.Where(x => !x.IsDeleted && x.StoreId == storeId && x.CategoryId == categoryId);
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(ct);
 
         var products = await ProductWithIncludes()
             .Where(x => !x.IsDeleted && x.StoreId == storeId && x.CategoryId == categoryId)
@@ -382,7 +389,7 @@ public class ProductService(
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .AsNoTracking()
-            .ToListAsync();
+            .ToListAsync(ct);
 
         var mapped = mapper.Map<List<ProductItemModel>>(products);
         var localized = mapped.Select(p => Localize(p, lang)).ToList();
@@ -400,7 +407,7 @@ public class ProductService(
         return result;
     }
 
-    public async Task<PageResult<ProductItemModel>> GetProductsByStoreId(Guid storeId, string lang, Guid? categoryId, string searchQuery,
+    public async Task<PageResult<ProductItemModel>> GetProductsByStoreId(Guid storeId, string lang, Guid? categoryId, string searchQuery, CancellationToken ct,
         int pageNumber = 1, int pageSize = 10)
     {
         string key = $"products:store:{storeId}:category:{categoryId}:query:{searchQuery}:{lang}:{pageNumber}:{pageSize}";
@@ -418,7 +425,7 @@ public class ProductService(
         var entities = await ProductWithIncludes()
             .Where(x => ids.Contains(x.Id) && !x.IsDeleted)
             .AsNoTracking()
-            .ToListAsync();
+            .ToListAsync(ct);
 
         var mapped = mapper.Map<List<ProductItemModel>>(entities);
 

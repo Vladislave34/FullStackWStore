@@ -324,7 +324,7 @@ namespace Core.Seeder;
 
 public static class DataSeeder
 {
-    public static async Task SeedAsync(IServiceProvider services)
+    public static async Task SeedAsync(IServiceProvider services,  CancellationToken ct)
     {
         using var scope = services.CreateScope();
         var sp = scope.ServiceProvider;
@@ -342,7 +342,7 @@ public static class DataSeeder
 
         
         var seeder = new SeederRunner(context, redisService, mapper, imageService, searchService, userManager, roleManager, s3);
-        await seeder.RunAsync();
+        await seeder.RunAsync(ct);
     }
 }
 
@@ -378,14 +378,14 @@ internal sealed class SeederRunner
         _s3 = s3;
     }
 
-    public async Task RunAsync()
+    public async Task RunAsync(CancellationToken ct)
     {
         await SeedRoles();
         await SeedAdmin();
         await SeedSizesAsync();
         await SeedColorsAsync();
         await SeedBuckets();
-        await SeedCategoriesAsync();
+        await SeedCategoriesAsync(ct);
         await SeedStore();
         await SeedGenders();
         await SeedSales();
@@ -435,7 +435,7 @@ internal sealed class SeederRunner
         await _redisService.RemoveAsync("colors:all");
     }
 
-    private async Task SeedCategoriesAsync()
+    private async Task SeedCategoriesAsync(CancellationToken ct)
     {
         if (await _context.Categories.AnyAsync()) return;
 
@@ -453,7 +453,7 @@ internal sealed class SeederRunner
 
         foreach (var cat in categories)
         {
-            var imagePath = await _imageService.UploadImageFromUrlAsync(cat.Url);
+            var imagePath = await _imageService.UploadImageFromUrlAsync(cat.Url, ct);
             await _context.Categories.AddAsync(new CategoryEntity
             {
                 Name = cat.Name,

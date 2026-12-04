@@ -4,9 +4,9 @@ namespace Core.Interfaces;
 
 public interface IAddressService
 {
-    Task AddAddress(AddressAddUpdateModel model);
-    Task<ICollection<AddressItemModel>> GetAddressByUser();
+    Task AddAddress(AddressAddUpdateModel model, CancellationToken ct);
+    Task<ICollection<AddressItemModel>> GetAddressByUser(CancellationToken ct);
 
-    Task UpdateAdrress(Guid id, AddressAddUpdateModel model);
-    Task DeleteAdrress(Guid id);
+    Task UpdateAdrress(Guid id, AddressAddUpdateModel model, CancellationToken ct);
+    Task DeleteAdrress(Guid id, CancellationToken ct);
 }

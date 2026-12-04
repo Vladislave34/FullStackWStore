@@ -6,10 +6,10 @@ public sealed record LoginModel
     /// Електронна пошта користувача
     /// </summary>
     /// <example>ostapchuk_vladyslav@gymnasia21.lutsk.ua</example>
-    public string Email { get; set; } = null!;
+    public string Email { get; init; } = null!;
     /// <summary>
     /// Пароль користувача
     /// </summary>
     /// <example>Admin123</example>
-    public string Password { get; set; } = null!;
+    public string Password { get; init; } = null!;
 }

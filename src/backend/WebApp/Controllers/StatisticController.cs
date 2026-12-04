@@ -9,16 +9,16 @@ namespace WebApplication1.Controlers;
 public class StatisticController(IStatisticService statisticService) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetStatisticsByTime(int days)
+    public async Task<IActionResult> GetStatisticsByTime(int days, CancellationToken ct)
     {
-        var res = await statisticService.GetStatistics(days);
+        var res = await statisticService.GetStatistics(days, ct);
         return Ok(res);
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetStatisticsByCategory()
+    public async Task<IActionResult> GetStatisticsByCategory(CancellationToken ct)
     {
-        var res = await statisticService.GetStatisticsByCategory();
+        var res = await statisticService.GetStatisticsByCategory(ct);
         return Ok(res);
     }
 }

@@ -12,30 +12,30 @@ namespace WebApplication1.Controlers;
 public class PaymentController(IPaymentService paymentService) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetCardsByUser()
+    public async Task<IActionResult> GetCardsByUser(CancellationToken ct)
     {
-        var cards = await paymentService.GetCardByUser();
+        var cards = await paymentService.GetCardByUser(ct);
         return Ok(cards);
     }
 
     [HttpPost]
-    public async Task<IActionResult> AddCard(PaymentAddUpdateModel model)
+    public async Task<IActionResult> AddCard(PaymentAddUpdateModel model, CancellationToken ct)
     {
-        await paymentService.AddCard(model);
+        await paymentService.AddCard(model, ct);
         return Ok();
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateCard(Guid id, PaymentAddUpdateModel model)
+    public async Task<IActionResult> UpdateCard(Guid id, PaymentAddUpdateModel model, CancellationToken ct)
     {
-        await paymentService.UpdateCard(id, model);
+        await paymentService.UpdateCard(id, model, ct);
         return Ok();
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteCard(Guid id)
+    public async Task<IActionResult> DeleteCard(Guid id, CancellationToken ct)
     {
-        await paymentService.DeleteCard(id);
+        await paymentService.DeleteCard(id, ct);
         return Ok();
     }
 }

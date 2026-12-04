@@ -22,7 +22,7 @@ public class StoreService(AppStoreContext context,
     IEntityImageService<StoreImageEntity, StoreImageAddUpdateModel, StoreImageItemModel> storeImageService
     )  : IStoreService
 {
-    public async Task<AuthResponseModel> AddStore(StoreAddUpdateModel model)
+    public async Task<AuthResponseModel> AddStore(StoreAddUpdateModel model, CancellationToken ct)
     {
         
         var entity = mapper.Map<StoreEntity>(model);
@@ -34,14 +34,14 @@ public class StoreService(AppStoreContext context,
         await userManager.AddToRoleAsync(user, "StoreOwner");
 
         
-        await context.Stores.AddAsync(entity);
-        await context.SaveChangesAsync();
+        await context.Stores.AddAsync(entity, ct);
+        await context.SaveChangesAsync(ct);
         
 
         
         if (model.Images.Any())
         {
-            await storeImageService.AddAllImages(entity.Id, model.Images.Select(f => new StoreImageAddUpdateModel { file = f }).ToList());
+            await storeImageService.AddAllImages(entity.Id, model.Images.Select(f => new StoreImageAddUpdateModel { file = f }).ToList(), ct);
         }
 
         
@@ -55,9 +55,9 @@ public class StoreService(AppStoreContext context,
 
     }
 
-    public async Task UpdateStore(Guid id, StoreAddUpdateModel model)
+    public async Task UpdateStore(Guid id, StoreAddUpdateModel model, CancellationToken ct)
     {
-        var entity = await context.Stores.FindAsync(id);
+        var entity = await context.Stores.FindAsync(id, ct);
 
         if (entity == null)
             throw new Exception("Store not found");
@@ -65,9 +65,9 @@ public class StoreService(AppStoreContext context,
         mapper.Map(model, entity);
         entity.UpdatedAt = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Utc);
         var images = model.Images.Select(f => new StoreImageAddUpdateModel { file = f }).ToList(); 
-        await storeImageService.UpdateAllImages(id, images);
+        await storeImageService.UpdateAllImages(id, images, ct);
 
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
 
         var store = mapper.Map<StoreItemModel>(entity);
 
@@ -75,11 +75,11 @@ public class StoreService(AppStoreContext context,
         await redisService.RemoveAsync("stores:all");
     }
 
-    public async Task RemoveStore(Guid id)
+    public async Task RemoveStore(Guid id, CancellationToken ct)
     {
         var store = await context.Stores
             .Include(s => s.Images)
-            .FirstOrDefaultAsync(s => s.Id == id);
+            .FirstOrDefaultAsync(s => s.Id == id, ct);
 
         if (store == null)
         {
@@ -93,7 +93,7 @@ public class StoreService(AppStoreContext context,
             image.IsDeleted = true;
         }
 
-        // Ймовірно має бути store.UserId
+        
         var user = await userManager.FindByIdAsync(store.Id.ToString());
 
         if (user != null)
@@ -102,11 +102,11 @@ public class StoreService(AppStoreContext context,
         }
 
         var imageDeleteTasks = store.Images
-            .Select(image => storeImageService.DeleteImage(image.Id));
+            .Select(image => storeImageService.DeleteImage(image.Id, ct));
 
         await Task.WhenAll(imageDeleteTasks);
 
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
 
         await Task.WhenAll(
             redisService.RemoveAsync($"store:{id}"),
@@ -114,11 +114,11 @@ public class StoreService(AppStoreContext context,
         );
     }
 
-    public async Task RemoveAllStores()
+    public async Task RemoveAllStores(CancellationToken ct)
     {
         var stores = await context.Stores
             .Include(s => s.Images)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         foreach (var store in stores)
         {
@@ -132,16 +132,16 @@ public class StoreService(AppStoreContext context,
             }
 
             await Task.WhenAll(
-                storeImageService.DeleteAllImages(store.Id),
+                storeImageService.DeleteAllImages(store.Id, ct),
                 redisService.RemoveAsync($"store:{store.Id}")
             );
         }
 
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
         await redisService.RemoveAsync("stores:all");
     }
 
-    public async Task<IEnumerable<StoreItemModel>> GetAllStores()
+    public async Task<IEnumerable<StoreItemModel>> GetAllStores(CancellationToken ct)
     {
         string key = "stores:all";
         var cache = await redisService.GetAsync<List<StoreItemModel>>(key);
@@ -154,12 +154,12 @@ public class StoreService(AppStoreContext context,
             .Include(s => s.Images) 
             .Where(x => !x.IsDeleted)
             .ProjectTo<StoreItemModel>(mapper.ConfigurationProvider)
-            .ToListAsync();
+            .ToListAsync(ct);
         await redisService.SetAsync(key, stores, TimeSpan.FromMinutes(10));
         return stores;
     }
 
-    public async Task<StoreItemModel> GetStoreById(Guid id)
+    public async Task<StoreItemModel> GetStoreById(Guid id, CancellationToken ct)
     {
         string key = $"store:{id}";
         var cache = await redisService.GetAsync<StoreItemModel>(key);
@@ -170,14 +170,14 @@ public class StoreService(AppStoreContext context,
 
         var entity = await context.Stores
                 .Include(s => s.Images)
-                .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted) ;
+                .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct) ;
         if (entity == null)
-            throw new Exception("Product not found");
+            throw new Exception("Store not found");
         var store = mapper.Map<StoreItemModel>(entity);
         await redisService.SetAsync(key, store, TimeSpan.FromMinutes(10));
         return store;
     }
-    public async Task<StoreItemModel> GetStoreByUserId()
+    public async Task<StoreItemModel> GetStoreByUserId(CancellationToken ct)
     {
         
         var userId = await authService.GetUserIdAsync();
@@ -185,9 +185,9 @@ public class StoreService(AppStoreContext context,
 
         var entity = await context.Stores
             .Include(s => s.Images)
-            .FirstOrDefaultAsync(x => x.OwnerId == userId && !x.IsDeleted) ;
+            .FirstOrDefaultAsync(x => x.OwnerId == userId && !x.IsDeleted, ct) ;
         if (entity == null)
-            throw new Exception("Product not found");
+            throw new Exception("Store not found");
         var store = mapper.Map<StoreItemModel>(entity);
         string key = $"store:{entity.Id}";
         await redisService.SetAsync(key, store, TimeSpan.FromMinutes(10));

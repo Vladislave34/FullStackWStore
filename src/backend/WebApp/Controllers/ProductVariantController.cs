@@ -11,46 +11,46 @@ public class ProductVariantController(IProductVariantServices productVariantServ
 {
     [HttpGet("{productId}")]
     [AllowAnonymous]
-    public async Task<IActionResult> GetProductVariants(Guid productId)
+    public async Task<IActionResult> GetProductVariants(Guid productId,  CancellationToken ct)
     {
-        var variants = await productVariantServices.GetAllProductVariantsByProductId(productId);
+        var variants = await productVariantServices.GetAllProductVariantsByProductId(productId, ct);
         return Ok(variants);
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetProductVariantById(Guid id)
+    public async Task<IActionResult> GetProductVariantById(Guid id,  CancellationToken ct)
     {
-        var variant = await productVariantServices.GetProductVariantById(id);
+        var variant = await productVariantServices.GetProductVariantById(id, ct);
         return Ok(variant);
     }
 
     [HttpPost]
     
-    public async Task<IActionResult> AddProductVariant([FromForm] ProductVariantAddUpdateModel model)
+    public async Task<IActionResult> AddProductVariant([FromForm] ProductVariantAddUpdateModel model,  CancellationToken ct)
     {
-        await productVariantServices.AddProductVariant(model);
+        await productVariantServices.AddProductVariant(model, ct);
         return Ok();
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateProductVariant(Guid id, ProductVariantAddUpdateModel model)
+    public async Task<IActionResult> UpdateProductVariant(Guid id, ProductVariantAddUpdateModel model, CancellationToken ct)
     {
-        await productVariantServices.UpdateProductVariant(id, model);
+        await productVariantServices.UpdateProductVariant(id, model, ct);
         return Ok();
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteProductVariant(Guid id)
+    public async Task<IActionResult> DeleteProductVariant(Guid id,  CancellationToken ct)
     {
-        await productVariantServices.RemoveProductVariant(id);
+        await productVariantServices.RemoveProductVariant(id, ct);
         return Ok();
     }
 
     [HttpDelete]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> RemoveAllProductVariants()
+    public async Task<IActionResult> RemoveAllProductVariants(CancellationToken ct)
     {
-        await productVariantServices.RemoveAllProductVariants();
+        await productVariantServices.RemoveAllProductVariants(ct);
         return Ok();
     }
 }

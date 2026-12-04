@@ -11,12 +11,12 @@ namespace Core.Services;
 
 public class SizeService(AppStoreContext context, IMapper mapper, IRedisService redisService)  : ISizeService
 {
-    public async Task AddSize(SizeAddUpdateModel model)
+    public async Task AddSize(SizeAddUpdateModel model, CancellationToken ct)
     {
         var entity = mapper.Map<SizeEntity>(model);
 
-        await context.Sizes.AddAsync(entity);
-        await context.SaveChangesAsync();
+        await context.Sizes.AddAsync(entity, ct);
+        await context.SaveChangesAsync(ct);
 
         
         var item = mapper.Map<SizeItemModel>(entity);
@@ -26,15 +26,15 @@ public class SizeService(AppStoreContext context, IMapper mapper, IRedisService 
         await redisService.RemoveAsync("sizes:all");
     }
 
-    public async Task UpdateSize(Guid id, SizeAddUpdateModel model)
+    public async Task UpdateSize(Guid id, SizeAddUpdateModel model, CancellationToken ct)
     {
-        var entity = await context.Sizes.FindAsync(id);
+        var entity = await context.Sizes.FindAsync(id, ct);
         if (entity == null)
             return;
 
         mapper.Map(model, entity);
         entity.UpdatedAt = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Utc);
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
         
         var item = mapper.Map<SizeItemModel>(entity);
         await redisService.SetAsync($"size:{id}", item, TimeSpan.FromMinutes(30));
@@ -43,27 +43,27 @@ public class SizeService(AppStoreContext context, IMapper mapper, IRedisService 
         
     }
 
-    public async Task RemoveSize(Guid id)
+    public async Task RemoveSize(Guid id, CancellationToken ct)
     {
-        var old_entity = await context.Sizes.FindAsync(id);
+        var old_entity = await context.Sizes.FindAsync(id, ct);
         old_entity.IsDeleted = true;
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
         await redisService.RemoveAsync($"size:{id}");
         await redisService.RemoveAsync("sizes:all");
     }
 
-    public async Task RemoveAllSizes()
+    public async Task RemoveAllSizes(CancellationToken ct)
     {
-        foreach (var entity in await context.Sizes.ToListAsync())
+        foreach (var entity in await context.Sizes.ToListAsync(ct))
         {
             entity.IsDeleted = true;
             await redisService.RemoveAsync($"size:{entity.Id}");
         }
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(ct);
         await redisService.RemoveAsync("sizes:all");
     }
 
-    public async Task<IEnumerable<SizeItemModel>> GetAllSizes()
+    public async Task<IEnumerable<SizeItemModel>> GetAllSizes(CancellationToken ct)
     {
         string key = "sizes:all";
 
@@ -74,14 +74,14 @@ public class SizeService(AppStoreContext context, IMapper mapper, IRedisService 
         var sizes = await context.Sizes
             .Where(x => !x.IsDeleted)
             .ProjectTo<SizeItemModel>(mapper.ConfigurationProvider)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         await redisService.SetAsync(key, sizes, TimeSpan.FromMinutes(10));
 
         return sizes;
     }
 
-    public async Task<SizeItemModel> GetSizeById(Guid id)
+    public async Task<SizeItemModel> GetSizeById(Guid id, CancellationToken ct)
     {
         string key = $"size:{id}";
         var cached = await redisService.GetAsync<SizeItemModel>(key);
@@ -90,7 +90,7 @@ public class SizeService(AppStoreContext context, IMapper mapper, IRedisService 
             return cached;
         }
 
-        var entity = await context.Sizes.FirstOrDefaultAsync(d => d.Id == id && !d.IsDeleted);
+        var entity = await context.Sizes.FirstOrDefaultAsync(d => d.Id == id && !d.IsDeleted, ct);
         if (entity == null)
             throw new Exception("Product not found");
 

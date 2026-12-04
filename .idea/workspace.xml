@@ -11,7 +11,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="f5bed0e3-4790-413d-8c79-5b9cc8ca71a4" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/WStore(Backend)/.idea/.idea.WStore/.idea/indexLayout.xml" beforeDir="false" afterPath="$PROJECT_DIR$/WStore(Backend)/.idea/.idea.WStore/.idea/indexLayout.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/backend/.idea/.idea.WStore/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/backend/.idea/.idea.WStore/.idea/vcs.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -39,6 +39,65 @@
     <urls />
   </component>
   <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0000001202477418" />
+      <entry key="S2" value="1.0299991384135434" />
+      <entry key="S5" value="1.371379620906318" />
+      <entry key="S10" value="1.861287752499544" />
+      <entry key="S30" value="2.5101082100721954" />
+      <entry key="S60" value="2.7378462901503493" />
+      <entry key="M2" value="2.8643127107399806" />
+      <entry key="M5" value="2.9445765371633685" />
+      <entry key="M10" value="2.9720932281124908" />
+      <entry key="M15" value="2.9813518711195073" />
+      <entry key="M30" value="2.9906540600239024" />
+      <entry key="H1" value="2.995321548266818" />
+      <entry key="H2" value="2.997659402086165" />
+      <entry key="H4" value="2.998829357829694" />
+      <entry key="D1" value="2.9998048452859707" />
+      <entry key="W1" value="2.999972119587104" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="0.0" />
+      <entry key="M5" value="0.0" />
+      <entry key="M10" value="0.0" />
+      <entry key="M15" value="0.0" />
+      <entry key="M30" value="0.0" />
+      <entry key="H1" value="0.0" />
+      <entry key="H2" value="0.0" />
+      <entry key="H4" value="0.0" />
+      <entry key="D1" value="0.0" />
+      <entry key="W1" value="0.0" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.0043644028830946095" />
+      <entry key="MS500" value="0.33727574429416196" />
+      <entry key="S2" value="0.7907575840049341" />
+      <entry key="S5" value="1.2609029290473428" />
+      <entry key="S10" value="1.7993113638135487" />
+      <entry key="S30" value="2.4866895177585318" />
+      <entry key="S60" value="2.7256610069917864" />
+      <entry key="M2" value="2.8580883642753045" />
+      <entry key="M5" value="2.9420534119897166" />
+      <entry key="M10" value="2.9708259463135405" />
+      <entry key="M15" value="2.9805057339396734" />
+      <entry key="M30" value="2.9902303471585348" />
+      <entry key="H1" value="2.995109530209529" />
+      <entry key="H2" value="2.9975533525817024" />
+      <entry key="H4" value="2.9987763229497872" />
+      <entry key="D1" value="2.999796004731957" />
+      <entry key="W1" value="2.9999708566163403" />
+    </decayedShown>
+  </component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 6
 }</component>
@@ -86,6 +145,7 @@
       <workItem from="1784724816354" duration="529000" />
       <workItem from="1785175118072" duration="426000" />
       <workItem from="1785763075549" duration="205000" />
+      <workItem from="1785783230000" duration="114000" />
     </task>
     <task id="LOCAL-00001" summary="Backend Done">
       <option name="closed" value="true" />

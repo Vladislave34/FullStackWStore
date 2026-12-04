@@ -16,10 +16,10 @@ public class UserService(IAuthService authService, IMapper mapper, AppStoreConte
     IMinioImageService imageService
     ) : IUserService
 {
-    public async Task<UserItemModel> GetUserProfileAsync()
+    public async Task<UserItemModel> GetUserProfileAsync(CancellationToken ct)
     {
         var userId = await authService.GetUserIdAsync();
-        var user = await appStoreContext.Users.FirstOrDefaultAsync(x => x.Id == userId);
+        var user = await appStoreContext.Users.FirstOrDefaultAsync(x => x.Id == userId, ct);
         if (user == null)
         {
             throw new Exception("User not found");
@@ -29,11 +29,11 @@ public class UserService(IAuthService authService, IMapper mapper, AppStoreConte
         
     }
     
-    public async Task<AuthResponseModel> EditProfileAsync(EditProfileModel model)
+    public async Task<AuthResponseModel> EditProfileAsync(EditProfileModel model, CancellationToken ct)
     {
         var userId = await authService.GetUserIdAsync();
         Console.WriteLine(userId);
-        var entity = await appStoreContext.Users.FirstOrDefaultAsync(x => x.Id == userId);
+        var entity = await appStoreContext.Users.FirstOrDefaultAsync(x => x.Id == userId, ct);
         if (entity == null)
         {
             throw new Exception("User not found");
@@ -45,13 +45,13 @@ public class UserService(IAuthService authService, IMapper mapper, AppStoreConte
         }
         mapper.Map(model, entity);
         if (model.Image != null)
-            entity.Image = await minioImageService.UpdateImageAsync(entity.Image, model.Image);
+            entity.Image = await minioImageService.UpdateImageAsync(entity.Image, model.Image, ct);
         await appStoreContext.SaveChangesAsync();
         var response = await jwtTokenService.CreateAuthResponse(entity);
         return response;
     }
 
-    public async Task<bool> ForgotPasswordAsync(ForgotPasswordModel model)
+    public async Task<bool> ForgotPasswordAsync(ForgotPasswordModel model, CancellationToken ct)
     {
         var user = await userManager.FindByEmailAsync(model.Email);
         if (user == null)
@@ -68,7 +68,7 @@ public class UserService(IAuthService authService, IMapper mapper, AppStoreConte
 
     }
 
-    public async Task<bool> ResetPasswordAsync(ResetPasswordModel model)
+    public async Task<bool> ResetPasswordAsync(ResetPasswordModel model, CancellationToken ct)
     {
         var user = await userManager.FindByEmailAsync(model.Email);
         if (user != null)
@@ -86,7 +86,7 @@ public class UserService(IAuthService authService, IMapper mapper, AppStoreConte
         return true;
     }
 
-    public async Task<AuthResponseModel> Login(LoginModel model)
+    public async Task<AuthResponseModel> Login(LoginModel model, CancellationToken ct)
     {
         var user = await userManager.FindByEmailAsync(model.Email);
         if (user == null || !await userManager.CheckPasswordAsync(user, model.Password))
@@ -96,7 +96,7 @@ public class UserService(IAuthService authService, IMapper mapper, AppStoreConte
         return response;
     }
 
-    public async Task<AuthResponseModel> Register(RegisterModel model)
+    public async Task<AuthResponseModel> Register(RegisterModel model, CancellationToken ct)
     {
         var existingUser = await userManager.FindByEmailAsync(model.Email);
         if (existingUser != null)
@@ -108,7 +108,7 @@ public class UserService(IAuthService authService, IMapper mapper, AppStoreConte
             Email = model.Email,
             FirstName = model.FirstName,
             LastName = model.LastName,
-            Image = await imageService.UploadImageAsync(model.Image)
+            Image = await imageService.UploadImageAsync(model.Image, ct)
         };
 
         var res = await userManager.CreateAsync(user, model.Password);
@@ -118,8 +118,8 @@ public class UserService(IAuthService authService, IMapper mapper, AppStoreConte
         {
             UserId = user.Id,
         };
-        await appStoreContext.Carts.AddAsync(entity);
-        await appStoreContext.SaveChangesAsync();
+        await appStoreContext.Carts.AddAsync(entity, ct);
+        await appStoreContext.SaveChangesAsync(ct);
 
         if (!await roleManager.RoleExistsAsync("User"))
             await roleManager.CreateAsync(new RoleEntity("User"));
@@ -129,12 +129,18 @@ public class UserService(IAuthService authService, IMapper mapper, AppStoreConte
         return response;
     }
 
-    public async Task LinkTelegram(LinkTelegramModel model)
+    public async Task LinkTelegram(LinkTelegramModel model, CancellationToken ct)
     {
         var userId = await authService.GetUserIdAsync();
         var user = await userManager.FindByIdAsync(userId.ToString());
     
         user.TelegramChatId = model.ChatId;
         await userManager.UpdateAsync(user);
+    }
+
+    public async Task<UserItemModel> GetUserById(Guid userId,  CancellationToken ct)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        return mapper.Map<UserItemModel>(user);
     }
 }

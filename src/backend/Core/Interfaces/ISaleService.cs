@@ -4,5 +4,5 @@ namespace Core.Interfaces;
 
 public interface ISaleService
 {
-    Task<List<SaleItemModel>> GetSales();
+    Task<List<SaleItemModel>> GetSales(CancellationToken ct);
 }

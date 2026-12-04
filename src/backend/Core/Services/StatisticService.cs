@@ -8,7 +8,7 @@ namespace Core.Services;
 
 public class StatisticService(AppStoreContext context, IRedisService redisService) : IStatisticService
 {
-    public async Task<ICollection<StatisticIncomeRequest>> GetStatistics(int days)
+    public async Task<ICollection<StatisticIncomeRequest>> GetStatistics(int days,  CancellationToken ct)
     {
         var to = DateTime.UtcNow.Date.AddDays(1); 
         var from = to.AddDays(-days);
@@ -18,7 +18,7 @@ public class StatisticService(AppStoreContext context, IRedisService redisServic
                         && x.Status == OrderStatus.Delivered
                         && x.CreatedAt >= from
                         && x.CreatedAt < to)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         
         int intervalDays = 5;
@@ -51,7 +51,7 @@ public class StatisticService(AppStoreContext context, IRedisService redisServic
         return result;
     }
 
-    public async Task<ICollection<StatisticIncomeByCategoryRequest>> GetStatisticsByCategory()
+    public async Task<ICollection<StatisticIncomeByCategoryRequest>> GetStatisticsByCategory(CancellationToken ct)
     {
         
         
@@ -66,13 +66,13 @@ public class StatisticService(AppStoreContext context, IRedisService redisServic
                 CategoryId = g.Key,
                 Income = g.Sum(i => i.Price * i.Quantity)
             })
-            .ToListAsync();
+            .ToListAsync(ct);
 
         var categoryIds = stats.Select(s => s.CategoryId).ToList();
 
         var categories = await context.Categories
             .Where(c => categoryIds.Contains(c.Id))
-            .ToDictionaryAsync(c => c.Id);
+            .ToDictionaryAsync(c => c.Id, ct);
 
         var result = stats
             .Select(s => new StatisticIncomeByCategoryRequest
