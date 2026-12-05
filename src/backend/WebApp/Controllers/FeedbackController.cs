@@ -35,7 +35,7 @@ public class FeedbackController(IFeedbackService feedbackService) : ControllerBa
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateFeedback(Guid id, FeedbackAddUpdateModel model,   CancellationToken ct)
+    public async Task<IActionResult> UpdateFeedback(Guid id, [FromForm] FeedbackAddUpdateModel model, CancellationToken ct)
     {
         await feedbackService.UpdateFeedback(id, model, ct);
         return Ok();

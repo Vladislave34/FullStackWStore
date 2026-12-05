@@ -105,7 +105,8 @@ export const productApi = createApi({
                 headers: {
                     "Accept-Language": model.lng,
                 }
-            })
+            }),
+            providesTags: ["Product"]
         })
     })
 })

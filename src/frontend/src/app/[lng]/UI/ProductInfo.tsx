@@ -433,7 +433,7 @@ const ProductInfo = ({
     return (
         <>
         <div
-            className="absolute bottom-1/5 right-1/8 z-999 w-[380px]
+            className="absolute bottom-8 right-4 sm:bottom-1/5 sm:right-[12.5%] z-20 w-[calc(100%-2rem)] max-w-[380px]
         bg-[var(--card)] rounded-xl p-6 flex flex-col gap-4 shadow-lg"
         >
             {/* Назва + ціна */}

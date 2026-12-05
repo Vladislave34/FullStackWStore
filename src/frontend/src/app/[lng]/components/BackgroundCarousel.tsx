@@ -41,7 +41,7 @@ const BackgroundCarousel = ({data} : {data: IProductVariantModel}) => {
     }, [currentIndex, slides.length]);
 
     return (
-        <div className="relative w-full h-screen overflow-hidden">
+        <div className="relative w-full h-full overflow-hidden">
             {slides.map((src, index) => (
                 <div
                     key={index}

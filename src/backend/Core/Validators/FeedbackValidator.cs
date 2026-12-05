@@ -10,9 +10,10 @@ public class FeedbackValidator : AbstractValidator<FeedbackAddUpdateModel>
     public FeedbackValidator(AppStoreContext context)
     {
         RuleFor(feedback => feedback.Text)
-            .NotEmpty().WithMessage("Text cannot be empty");
+            .NotEmpty().WithMessage("Text cannot be empty")
+            .MaximumLength(2000).WithMessage("Text cannot exceed 2000 characters");
         RuleFor(feedback => feedback.Rating)
-            .NotEmpty().WithMessage("Rating cannot be empty");
+            .InclusiveBetween(1, 5).WithMessage("Rating must be between 1 and 5");
         RuleFor(feedback => feedback.ProductId)
             .NotEmpty().WithMessage("ProductId cannot be empty")
             .MustAsync(async (productId, ct) =>

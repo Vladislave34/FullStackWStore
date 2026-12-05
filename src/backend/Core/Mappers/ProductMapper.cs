@@ -18,11 +18,14 @@ public class ProductMapper  : Profile
                 opt => opt.MapFrom(src => src.CategoryEntity.NameUk))
             .ForMember(x => x.Store,
                 opt => opt.MapFrom(src => src.Store.Name))
-            .ForMember(x=>x.Gender,
-                opt=>opt.MapFrom(src=>src.GenderEntity.Name))
-            .ForMember(x=>x.GenderUk,
-                opt=>opt.MapFrom(src=>src.GenderEntity.NameUk))
-            ;
+            .ForMember(x => x.Gender,
+                opt => opt.MapFrom(src => src.GenderEntity.Name))
+            .ForMember(x => x.GenderUk,
+                opt => opt.MapFrom(src => src.GenderEntity.NameUk))
+            .ForMember(x => x.Feedbacks,
+                opt => opt.MapFrom(src => src.Feedbacks
+                    .Where(f => !f.IsDeleted)
+                    .OrderByDescending(f => f.CreatedAt)));
         CreateMap<ProductVariantEntity, ProductVariantItemModel>()
             .ForMember(x=>x.ProductName, opt => opt.MapFrom(src => src.Product.Name))
             .ForMember(x=>x.ProductNameUk, opt => opt.MapFrom(src => src.Product.NameUk))
@@ -31,11 +34,6 @@ public class ProductMapper  : Profile
             .ForMember(x => x.SizeName, opt => opt.MapFrom(src => src.Size.Name))
             .ForMember(dest => dest.Sale,
                 opt => opt.MapFrom(src => src.Sale.Percent == null ? 0 : src.Sale.Percent));
-        CreateMap<FeedbackEntity, FeedbackItemModel>()
-            .ForMember(x=>x.UserName,
-                opt=>opt.MapFrom(x=>x.User.UserName))
-            .ForMember(x => x.Images,
-                opt => opt.MapFrom(s => s.Images.Where(i => !i.IsDeleted).Select(f => f.Path)));
         CreateMap<ProductAddUpdateModel, ProductEntity>();
         CreateMap<ProductEntity, ProductSearchModel>();
         CreateMap<ProductVariantEntity, ProductVariantSearchModel>();

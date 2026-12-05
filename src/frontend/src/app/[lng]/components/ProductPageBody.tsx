@@ -2,10 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import { useMemo } from "react";
-import {productApi} from "@/services/productService";
+import { productApi } from "@/services/productService";
 import ProductInfo from "@/app/[lng]/UI/ProductInfo";
 import BackgroundCarousel from "@/app/[lng]/components/BackgroundCarousel";
-import FeedbackRow from "@/app/[lng]/UI/FeedbackRow";
+import FeedbackSection from "@/app/[lng]/components/FeedbackSection";
 
 const ProductPageBody = ({ lng }: { lng: string }) => {
     const pathname = usePathname();
@@ -16,7 +16,6 @@ const ProductPageBody = ({ lng }: { lng: string }) => {
 
     const { data } = productApi.useGetProductByIdQuery({ id, lng });
 
-
     const activeVariant = useMemo(() => {
         if (!data?.variants?.length) return undefined;
         return (
@@ -24,24 +23,35 @@ const ProductPageBody = ({ lng }: { lng: string }) => {
         );
     }, [data, variantId]);
 
-    if (!data) return null; // ще завантажується
+    if (!data) return null;
 
     if (!activeVariant) {
-        return <ProductInfo data={data} lng={lng} />; // товар без варіантів
+        return (
+            <div className="flex flex-col w-full pt-[75px]">
+                <div className="relative w-full min-h-[60vh]">
+                    <ProductInfo data={data} lng={lng} />
+                </div>
+                <FeedbackSection
+                    productId={data.id}
+                    lng={lng}
+                    initialFeedbacks={data.feedbacks}
+                />
+            </div>
+        );
     }
 
     return (
         <div className="flex flex-col w-full">
-            <div className="relative w-full h-screen overflow-hidden mt-[25%]">
+            <div className="relative w-full h-[calc(100vh-75px)] mt-[75px] overflow-hidden">
                 <BackgroundCarousel data={activeVariant} />
                 <ProductInfo data={data} lng={lng} initialVariantId={variantId} />
             </div>
 
-            <div className="w-full max-w-3xl mx-auto pt-12 pb-24 px-4 flex flex-col gap-4">
-                {data?.feedbacks?.map((item, i) => (
-                    <FeedbackRow item={item} key={i} />
-                ))}
-            </div>
+            <FeedbackSection
+                productId={data.id}
+                lng={lng}
+                initialFeedbacks={data.feedbacks}
+            />
         </div>
     );
 };

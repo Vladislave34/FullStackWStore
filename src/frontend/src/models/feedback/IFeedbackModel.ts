@@ -3,5 +3,7 @@ export default interface IFeedbackModel {
     text: string;
     rating: number;
     userName: string;
+    userImage?: string;
+    createdAt?: string;
     images: string[];
 }

@@ -23,6 +23,7 @@ import {addressApi} from "@/services/addressService";
 import {orderApi} from "@/services/orderService";
 import filterSlice from "@/store/reducers/filterSlice";
 import {statisticsApi} from "@/services/statisticsService";
+import {feedbackApi} from "@/services/feedbackService";
 
 
 const rootReducer = combineReducers({
@@ -42,6 +43,7 @@ const rootReducer = combineReducers({
     [addressApi.reducerPath]: addressApi.reducer,
     [orderApi.reducerPath]: orderApi.reducer,
     [statisticsApi.reducerPath]: statisticsApi.reducer,
+    [feedbackApi.reducerPath]: feedbackApi.reducer,
     authSlice,
     productSlice,
     searchSlice,
@@ -71,6 +73,7 @@ export const setupStore = () => {
                 addressApi.middleware,
                 orderApi.middleware,
                 statisticsApi.middleware,
+                feedbackApi.middleware,
             ),
     });
 };
