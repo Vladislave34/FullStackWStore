@@ -1,2 +1,23 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# IDEs & Editors
+.idea/
+.vscode/
+*.iml
+*.DotSettings.user
+*.suo
+*.user
+
+# Local scripts, notes & environment
 build_and_push.sh
-info.rtf.local/
+info.rtf
+.local/
+.env
+.env.*
+!.env.example
+
+# AI Agents / Tools
+.agents/
+.gemini/
