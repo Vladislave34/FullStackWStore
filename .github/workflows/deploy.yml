@@ -40,8 +40,8 @@ jobs:
           file: ./src/frontend/Dockerfile
           platforms: linux/amd64
           push: true
-          build-args:
-            NEXT_PUBLIC_API_URL: https://wstore-api.v1dkos.tech
+          build-args: |
+            NEXT_PUBLIC_API_URL=https://wstore-api.v1dkos.tech
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/wstore-frontend:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
