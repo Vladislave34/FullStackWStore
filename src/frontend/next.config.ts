@@ -1,6 +1,6 @@
 import { NextConfig } from 'next';
 
-const internalApiUrl = process.env.INTERNAL_API_URL || 'http://192.168.64.3:8080';
+const internalApiUrl = process.env.INTERNAL_API_URL || 'http://backend:8080';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
