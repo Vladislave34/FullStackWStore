@@ -1,17 +1,8 @@
 'use client'
+
 import { useState } from "react";
 import Order, { OrderStatus } from "@/models/order/IOrderModel";
-import {MutationTrigger} from "@reduxjs/toolkit/src/query/react/buildHooks";
-import {
-    BaseQueryFn,
-    FetchArgs,
-    FetchBaseQueryError,
-    FetchBaseQueryMeta,
-    MutationDefinition
-} from "@reduxjs/toolkit/query";
-import {useT} from "next-i18next/client";
-
-
+import { useT } from "next-i18next/client";
 
 const statusOrder: OrderStatus[] = [
     "Pending",
@@ -24,8 +15,8 @@ const statusOrder: OrderStatus[] = [
     "Failed",
 ];
 
-function formatDate(iso: string) {
-    return new Date(iso).toLocaleDateString("uk-UA", {
+function formatDate(iso: string, lng: string) {
+    return new Date(iso).toLocaleDateString(lng === "en" ? "en-US" : "uk-UA", {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -38,10 +29,7 @@ function formatPrice(value: number) {
 
 interface OrderRowProps {
     order: Order;
-    onStatusChange?:  MutationTrigger<MutationDefinition<{
-        id: string
-        statusId: string
-    }, BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError, {}, FetchBaseQueryMeta>, "Order", void, "orderApi", unknown>>;
+    onStatusChange?: (arg: { id: string; status: string }) => unknown;
     editableStatus?: boolean;
     lng: string;
 }
@@ -50,9 +38,8 @@ export function OrderRowForStore({ order, onStatusChange, editableStatus = false
     const [open, setOpen] = useState(false);
     const [localStatus, setLocalStatus] = useState<OrderStatus>(order.orderStatus);
     const [updating, setUpdating] = useState(false);
-    // const pathname = usePathname();
-    // const lang = pathname.split('/')[1];
-    const {t} = useT('order_status')
+    const { t } = useT('order_status');
+
     const statusMap: Record<OrderStatus, { label: string; dot: string }> = {
         Pending: { label: t('Pending'), dot: "#B4B2A9" },
         Confirmed: { label: t('Confirmed'), dot: "#378ADD" },
@@ -63,6 +50,7 @@ export function OrderRowForStore({ order, onStatusChange, editableStatus = false
         Refunded: { label: t('Refunded'), dot: "#993C1D" },
         Failed: { label: t('Failed'), dot: "#791F1F" },
     };
+
     const status = statusMap[localStatus];
     const firstItem = order.items[0];
     const extraCount = order.items.length - 1;
@@ -75,10 +63,10 @@ export function OrderRowForStore({ order, onStatusChange, editableStatus = false
         setUpdating(true);
 
         try {
-            await onStatusChange?.({id: order.id, status: newStatus});
+            await onStatusChange?.({ id: order.id, status: newStatus });
         } catch (err) {
             setLocalStatus(prevStatus);
-            console.error("Не вдалося оновити статус замовлення:", err);
+            console.error("Failed to update order status:", err);
         } finally {
             setUpdating(false);
         }
@@ -89,17 +77,18 @@ export function OrderRowForStore({ order, onStatusChange, editableStatus = false
             className="rounded-2xl border transition-colors w-full"
             style={{ background: "var(--card)", borderColor: "var(--border)" }}
         >
-            <div className="w-full flex items-center gap-4 p-4 text-left">
+            <div className="w-full flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 text-left">
                 <button
+                    type="button"
                     onClick={() => setOpen((o) => !o)}
-                    className="flex items-center gap-4 flex-1 min-w-0 text-left"
+                    className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0 text-left cursor-pointer"
                 >
-
                     <div
-                        className="shrink-0 w-16 h-16 rounded-xl overflow-hidden border"
+                        className="shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border"
                         style={{ borderColor: "var(--border)", background: "var(--accent-soft)" }}
                     >
                         {firstItem?.images?.[0] && (
+                            // eslint-disable-next-line @next/next/no-img-element
                             <img
                                 src={firstItem.images[0]}
                                 alt={firstItem.productNameUk}
@@ -108,18 +97,17 @@ export function OrderRowForStore({ order, onStatusChange, editableStatus = false
                         )}
                     </div>
 
-
                     <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                             <span
                                 className="text-sm font-medium truncate"
                                 style={{ color: "var(--text)" }}
                             >
-                                {lng ==="en" ? firstItem?.productName : firstItem?.productNameUk}
+                                {lng === "en" ? firstItem?.productName : firstItem?.productNameUk}
                             </span>
                             {extraCount > 0 && (
                                 <span
-                                    className="text-xs px-2 py-0.5 rounded-full"
+                                    className="text-xs px-2 py-0.5 rounded-full tabular-nums"
                                     style={{ background: "var(--tag)", color: "var(--tag-text)" }}
                                 >
                                     +{extraCount}
@@ -127,7 +115,7 @@ export function OrderRowForStore({ order, onStatusChange, editableStatus = false
                             )}
                         </div>
                         <p className="text-xs mt-1 truncate" style={{ color: "var(--muted)" }}>
-                            {formatDate(order.createdAt)} · {order.address}
+                            {formatDate(order.createdAt, lng)} · {order.address}
                         </p>
                     </div>
                 </button>
@@ -143,8 +131,8 @@ export function OrderRowForStore({ order, onStatusChange, editableStatus = false
                             onChange={handleStatusChange}
                             disabled={updating}
                             onClick={(e) => e.stopPropagation()}
-                            className="text-xs rounded-md px-2 py-1 border bg-transparent cursor-pointer disabled:opacity-50"
-                            style={{ color: "var(--muted)", borderColor: "var(--border)" }}
+                            className="min-h-[40px] text-xs rounded-xl px-2.5 py-1.5 border bg-[var(--bg)] cursor-pointer disabled:opacity-50"
+                            style={{ color: "var(--text)", borderColor: "var(--border)" }}
                         >
                             {statusOrder.map((s) => (
                                 <option key={s} value={s}>
@@ -160,8 +148,9 @@ export function OrderRowForStore({ order, onStatusChange, editableStatus = false
                 </div>
 
                 <button
+                    type="button"
                     onClick={() => setOpen((o) => !o)}
-                    className="text-right shrink-0"
+                    className="text-right shrink-0 tabular-nums cursor-pointer"
                 >
                     <p className="text-sm font-semibold" style={{ color: "var(--price)" }}>
                         {formatPrice(order.totalPrice)}
@@ -171,7 +160,12 @@ export function OrderRowForStore({ order, onStatusChange, editableStatus = false
                     </p>
                 </button>
 
-                <button onClick={() => setOpen((o) => !o)}>
+                <button
+                    type="button"
+                    aria-label="Toggle order details"
+                    onClick={() => setOpen((o) => !o)}
+                    className="min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer"
+                >
                     <svg
                         className="shrink-0 transition-transform"
                         style={{
@@ -195,13 +189,13 @@ export function OrderRowForStore({ order, onStatusChange, editableStatus = false
             </div>
 
             {editableStatus && (
-                <div className="sm:hidden px-4 pb-3 -mt-1">
+                <div className="sm:hidden px-3.5 pb-3.5">
                     <select
                         value={localStatus}
                         onChange={handleStatusChange}
                         disabled={updating}
-                        className="text-xs w-full rounded-md px-2 py-1 border bg-transparent"
-                        style={{ color: "var(--muted)", borderColor: "var(--border)" }}
+                        className="min-h-[44px] text-xs w-full rounded-xl px-3 py-2 border bg-[var(--bg)]"
+                        style={{ color: "var(--text)", borderColor: "var(--border)" }}
                     >
                         {statusOrder.map((s) => (
                             <option key={s} value={s}>
@@ -214,7 +208,7 @@ export function OrderRowForStore({ order, onStatusChange, editableStatus = false
 
             {open && (
                 <div
-                    className="border-t px-4 py-3 space-y-3"
+                    className="border-t px-3.5 sm:px-4 py-3 space-y-3"
                     style={{ borderColor: "var(--border)" }}
                 >
                     {order.items.map((item) => (
@@ -224,6 +218,7 @@ export function OrderRowForStore({ order, onStatusChange, editableStatus = false
                                 style={{ borderColor: "var(--border)", background: "var(--accent-soft)" }}
                             >
                                 {item.images?.[0] && (
+                                    // eslint-disable-next-line @next/next/no-img-element
                                     <img
                                         src={item.images[0]}
                                         alt={item.productNameUk}
@@ -233,20 +228,20 @@ export function OrderRowForStore({ order, onStatusChange, editableStatus = false
                             </div>
                             <div className="min-w-0 flex-1">
                                 <p className="text-sm truncate" style={{ color: "var(--text)" }}>
-                                    {item.productNameUk}
+                                    {lng === "en" ? item.productName : item.productNameUk}
                                 </p>
-                                <p className="text-xs" style={{ color: "var(--muted)" }}>
-                                    {item.colorNameUk}, {item.sizeName} · {item.quantity} шт.
+                                <p className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>
+                                    {lng === "en" ? item.colorName : item.colorNameUk}, {item.sizeName} · ×{item.quantity}
                                 </p>
                             </div>
-                            <p className="text-sm shrink-0" style={{ color: "var(--text)" }}>
+                            <p className="text-sm shrink-0 tabular-nums font-medium" style={{ color: "var(--text)" }}>
                                 {formatPrice(item.price * item.quantity)}
                             </p>
                         </div>
                     ))}
 
                     <div
-                        className="flex items-center justify-between pt-2 border-t text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t text-xs tabular-nums"
                         style={{ borderColor: "var(--border)", color: "var(--muted)" }}
                     >
                         <span>№ {order.id.slice(0, 8)}</span>

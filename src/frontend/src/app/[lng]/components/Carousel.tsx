@@ -36,17 +36,13 @@ const Carousel = () => {
     };
 
     return (
-        <div className="relative w-full h-[351px] overflow-hidden">
+        <div className="relative w-full h-56 sm:h-72 md:h-full md:min-h-[351px] overflow-hidden">
             {images.map((src, index) => {
                 let className = "translate-x-full opacity-0";
 
-                // active slide
                 if (index === current) {
                     className = "translate-x-0 opacity-100 z-20";
-                }
-
-                // previous slide animation
-                else if (index === prevRef.current) {
+                } else if (index === prevRef.current) {
                     className =
                         direction === "right"
                             ? "-translate-x-full opacity-0 z-10"
@@ -64,7 +60,7 @@ const Carousel = () => {
                     >
                         <Image
                             src={src}
-                            alt={`slide-${index}`}
+                            alt={`slide-${index + 1}`}
                             fill
                             className="object-cover"
                             priority={index === 0}
@@ -73,7 +69,19 @@ const Carousel = () => {
                 );
             })}
 
-
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2">
+                {images.map((_, index) => (
+                    <button
+                        key={index}
+                        type="button"
+                        aria-label={`Slide ${index + 1}`}
+                        onClick={() => goTo(index)}
+                        className={`h-2 rounded-full transition-all cursor-pointer ${
+                            index === current ? "w-6 bg-white" : "w-2 bg-white/60 hover:bg-white/80"
+                        }`}
+                    />
+                ))}
+            </div>
         </div>
     );
 };

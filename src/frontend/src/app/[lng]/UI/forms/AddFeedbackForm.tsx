@@ -159,7 +159,7 @@ const AddFeedbackForm = ({ productId }: AddFeedbackFormProps) => {
                                 }}
                                 onMouseEnter={() => setHoverRating(star)}
                                 aria-label={`${star} / 5`}
-                                className="p-0.5 transition-transform hover:scale-110 focus:outline-none cursor-pointer"
+                                className="min-w-[44px] min-h-[44px] flex items-center justify-center transition-transform hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-mid)] rounded-lg cursor-pointer"
                             >
                                 <svg
                                     viewBox="0 0 20 20"
@@ -191,7 +191,7 @@ const AddFeedbackForm = ({ productId }: AddFeedbackFormProps) => {
                     >
                         {t("your_comment", "Ваш коментар")}
                     </label>
-                    <span className="text-xs text-[var(--muted)]">
+                    <span className="text-xs text-[var(--muted)] tabular-nums">
                         {text.length}/{MAX_TEXT_LENGTH}
                     </span>
                 </div>
@@ -275,7 +275,7 @@ const AddFeedbackForm = ({ productId }: AddFeedbackFormProps) => {
                     type="submit"
                     disabled={isLoading}
                     style={{ background: "var(--btn)" }}
-                    className="px-6 py-3 rounded-xl text-sm font-medium text-white hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer"
+                    className="min-h-[44px] w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-medium text-white hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-mid)]"
                 >
                     {isLoading
                         ? t("submitting", "Публікація...")

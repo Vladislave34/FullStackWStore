@@ -1,5 +1,24 @@
 {
   "men": "Чоловікам",
   "sale": "Розпродаж",
-  "women": "Жінкам"
+  "women": "Жінкам",
+  "catalog": "Усі товари",
+  "cart": "Кошик",
+  "menu": "Меню",
+  "close_menu": "Закрити меню",
+  "theme": "Тема",
+  "language": "Мова",
+  "footer_tagline": "Речі, які поєднують якість і стиль. Обирайте те, що вам до вподоби.",
+  "footer_shop": "Магазин",
+  "footer_new": "Новинки",
+  "footer_info": "Інформація",
+  "footer_about": "Про нас",
+  "footer_delivery": "Доставка та оплата",
+  "footer_returns": "Повернення",
+  "footer_support": "Підтримка",
+  "footer_contacts": "Контакти",
+  "footer_faq": "FAQ",
+  "footer_rights": "Усі права захищені.",
+  "footer_privacy": "Політика конфіденційності",
+  "footer_terms": "Умови використання"
 }

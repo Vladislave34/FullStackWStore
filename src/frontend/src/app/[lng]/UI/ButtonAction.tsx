@@ -1,27 +1,27 @@
-import {FC, ReactNode} from "react";
+import { FC, ReactNode } from "react";
 
 type ButtonProps = {
     handleClick?: () => void;
     children: ReactNode;
 }
 
-const ButtonAction: FC<ButtonProps> = ({handleClick, children}) => {
+const ButtonAction: FC<ButtonProps> = ({ handleClick, children }) => {
     return (
-        <div
-            style={{
-                background: "var(--btn)",
-
-            }}
+        <button
+            type="button"
+            style={{ background: "var(--btn)" }}
             className="
-            rounded-xl text-xs md:text-sm lg:text-base py-2 px-4
-            flex justify-center items-center
-            font-semibold cursor-pointer
-            hover:scale-105 transition-transform
-            flex-1 md:flex-none md:w-[30%] text-[#f0f0f0]"
+                min-h-[44px] rounded-xl text-xs sm:text-sm py-2.5 px-4
+                flex justify-center items-center
+                font-semibold cursor-pointer
+                hover:opacity-90 active:scale-[0.99] transition
+                w-full sm:flex-1 text-white
+                focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-mid)]
+            "
             onClick={handleClick}
         >
             {children}
-        </div>
+        </button>
     );
 };
 

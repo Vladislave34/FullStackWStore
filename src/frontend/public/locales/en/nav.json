@@ -1,5 +1,24 @@
 {
   "men": "Men",
   "sale": "Sale",
-  "women": "Women"
+  "women": "Women",
+  "catalog": "All Products",
+  "cart": "Cart",
+  "menu": "Menu",
+  "close_menu": "Close menu",
+  "theme": "Theme",
+  "language": "Language",
+  "footer_tagline": "Pieces that combine quality and style. Choose what suits you best.",
+  "footer_shop": "Shop",
+  "footer_new": "New Arrivals",
+  "footer_info": "Information",
+  "footer_about": "About Us",
+  "footer_delivery": "Shipping & Payment",
+  "footer_returns": "Returns",
+  "footer_support": "Support",
+  "footer_contacts": "Contacts",
+  "footer_faq": "FAQ",
+  "footer_rights": "All rights reserved.",
+  "footer_privacy": "Privacy Policy",
+  "footer_terms": "Terms of Use"
 }

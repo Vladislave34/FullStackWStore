@@ -1,35 +1,31 @@
 'use client'
-import {useState} from "react";
-import {useDispatch} from "react-redux";
-import {useAppDispatch} from "@/hooks/redux";
-import {addToOrder, deleteFromOrder} from "@/store/reducers/cartItemSlice";
 
+import { useAppDispatch, useAppSelector } from "@/hooks/redux";
+import { addToOrder, deleteFromOrder } from "@/store/reducers/cartItemSlice";
 
-const CheckBox = ({id} : {id:string}) => {
+const CheckBox = ({ id }: { id: string }) => {
     const dispatch = useAppDispatch();
-    const [isChecked, setIsChecked] = useState(false);
+    const isChecked = useAppSelector((state) => state.cartItemSlice.cartItemIds.includes(id));
 
     const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const checked = e.target.checked;
-        setIsChecked(checked);
         if (checked) {
-            dispatch(addToOrder(e.target.value));
+            dispatch(addToOrder(id));
         } else {
-            dispatch(deleteFromOrder(e.target.value));
+            dispatch(deleteFromOrder(id));
         }
-
     };
+
     return (
-        <div className="flex items-center">
+        <label className="min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer shrink-0">
             <input
-                id="default-checkbox"
                 type="checkbox"
                 value={id}
                 checked={isChecked}
                 onChange={handleCheckboxChange}
-                className="w-6 h-6 border border-default-medium rounded-xs bg-neutral-secondary-medium focus:ring-2 focus:ring-brand-soft"
+                className="w-5 h-5 rounded border border-[var(--border)] accent-[var(--btn)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-mid)]"
             />
-        </div>
+        </label>
     );
 };
 

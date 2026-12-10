@@ -4,5 +4,16 @@
   "size": "Size",
   "category": "Category",
   "gender": "Gender",
-  "color": "Color"
+  "color": "Color",
+  "filters": "Filters",
+  "reset": "Reset",
+  "empty_title": "No products found",
+  "empty_subtitle": "Try adjusting your search query or clearing active filters.",
+  "view_all": "View all products",
+  "sizes_label": "Sizes",
+  "add_to_cart": "Add to cart",
+  "cart_title": "Cart",
+  "add_to_cart_subtitle": "Choose item quantity",
+  "quantity": "Quantity",
+  "currency": "₴"
 }

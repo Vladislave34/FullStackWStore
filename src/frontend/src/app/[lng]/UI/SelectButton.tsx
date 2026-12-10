@@ -12,13 +12,13 @@ interface CustomSelectProps {
 }
 
 export default function CustomSelect({
-                                         label,
-                                         name,
-                                         options,
-                                         value,
-                                         onChange,
-                                         placeholder = "Оберіть значення",
-                                     }: CustomSelectProps) {
+    label,
+    name,
+    options,
+    value,
+    onChange,
+    placeholder = "Оберіть значення",
+}: CustomSelectProps) {
     const [open, setOpen] = useState(false);
     const [highlighted, setHighlighted] = useState(-1);
     const rootRef = useRef<HTMLDivElement>(null);
@@ -42,7 +42,6 @@ export default function CustomSelect({
     }, [open, options, value]);
 
     function handleSelect(option: string) {
-        // Повторний клік по вже обраній опції знімає вибір
         if (option === value) {
             onChange(null);
         } else {
@@ -83,13 +82,7 @@ export default function CustomSelect({
     }
 
     return (
-        <div ref={rootRef} className="flex flex-col gap-1.5 relative">
-            {/*{label && (*/}
-            {/*    <label htmlFor={name} className="text-xs font-semibold text-[var(--muted)]">*/}
-            {/*        {label}*/}
-            {/*    </label>*/}
-            {/*)}*/}
-
+        <div ref={rootRef} className="flex flex-col gap-1.5 relative w-full">
             <button
                 type="button"
                 id={name}
@@ -98,21 +91,21 @@ export default function CustomSelect({
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 className="
-          w-full flex items-center justify-between
-          bg-[var(--card)] border border-[var(--border)]
-          text-[var(--text)] text-sm
-          rounded-lg px-3 py-2.5
-          outline-none cursor-pointer
-          hover:border-[var(--accent-mid)]
-          focus:border-[var(--accent-mid)]
-          transition-colors
-        "
+                    min-h-[44px] w-full flex items-center justify-between gap-2
+                    bg-[var(--card)] border border-[var(--border)]
+                    text-[var(--text)] text-sm
+                    rounded-xl px-3.5 py-2.5
+                    outline-none cursor-pointer
+                    hover:border-[var(--accent-mid)]
+                    focus-visible:ring-2 focus-visible:ring-[var(--accent-mid)]
+                    transition-colors
+                "
             >
-        <span className={value ? "text-[var(--text)]" : "text-[var(--muted)]"}>
-          {value ?? label}
-        </span>
+                <span className={`truncate ${value ? "text-[var(--text)]" : "text-[var(--muted)]"}`}>
+                    {value ?? label ?? placeholder}
+                </span>
 
-                <span className="flex items-center gap-1">
+                <span className="flex items-center gap-1 shrink-0">
                     {value && (
                         <span
                             role="button"
@@ -124,9 +117,9 @@ export default function CustomSelect({
                                     handleClear(e as unknown as React.MouseEvent);
                                 }
                             }}
-                            aria-label="Скинути вибір"
+                            aria-label="Clear selection"
                             className="
-                                p-0.5 rounded-full
+                                p-1 rounded-full
                                 text-[var(--muted)] hover:text-[var(--text)]
                                 hover:bg-[var(--accent-soft)]
                                 transition-colors cursor-pointer
@@ -162,13 +155,12 @@ export default function CustomSelect({
                     ref={listRef}
                     role="listbox"
                     className="
-            absolute top-full left-0 right-0 mt-1.5 z-20
-            bg-[var(--surface)] border border-[var(--border)]
-            rounded-lg shadow-lg
-            py-1 max-h-60 overflow-y-auto
-          "
+                        absolute top-full left-0 right-0 mt-1.5 z-30
+                        bg-[var(--surface)] border border-[var(--border)]
+                        rounded-xl shadow-lg
+                        py-1 max-h-60 overflow-y-auto
+                    "
                 >
-
                     {options.map((option, idx) => {
                         const active = option === value;
                         const isHighlighted = idx === highlighted;
@@ -180,21 +172,20 @@ export default function CustomSelect({
                                 onClick={() => handleSelect(option)}
                                 onMouseEnter={() => setHighlighted(idx)}
                                 className={`
-                                  flex items-center justify-between
-                                  px-3 py-2 text-sm cursor-pointer
-                                  ${
-                                    active
-                                        ? "bg-[var(--accent-soft)] text-[var(--text)]"
+                                    min-h-[42px] flex items-center justify-between
+                                    px-3.5 py-2 text-sm cursor-pointer
+                                    ${active
+                                        ? "bg-[var(--accent-soft)] text-[var(--text)] font-medium"
                                         : isHighlighted
                                             ? "bg-[var(--accent-soft)]/60 text-[var(--text)]"
                                             : "text-[var(--text)]"
-                                }
-                `}
+                                    }
+                                `}
                             >
-                                <span>{option}</span>
+                                <span className="truncate">{option}</span>
                                 {active && (
                                     <svg
-                                        className="w-4 h-4 text-[var(--accent-mid)]"
+                                        className="w-4 h-4 text-[var(--accent-mid)] shrink-0"
                                         viewBox="0 0 24 24"
                                         fill="none"
                                         stroke="currentColor"

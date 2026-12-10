@@ -1,11 +1,17 @@
 import './globals.css'
 import { Inter } from "next/font/google";
 import type { ReactNode } from 'react'
+import type { Viewport } from 'next'
 
 const inter = Inter({
     subsets: ["latin", "cyrillic"],
-    weight: ["400", "500"],
+    weight: ["400", "500", "600", "700"],
 });
+
+export const viewport: Viewport = {
+    width: "device-width",
+    initialScale: 1,
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
     return (
@@ -26,7 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 }}
             />
         </head>
-        <body style={{ background: "var(--bg)" }} className={inter.className}>
+        <body style={{ background: "var(--bg)" }} className={`${inter.className} overflow-x-hidden antialiased`}>
         {children}
         </body>
         </html>

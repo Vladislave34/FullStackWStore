@@ -81,7 +81,7 @@ const FeedbackSection = ({ productId, lng, initialFeedbacks }: FeedbackSectionPr
                         {t("title", "Відгуки покупців")}
                     </h2>
                     <span
-                        className="px-2.5 py-0.5 rounded-full text-xs font-medium"
+                        className="px-2.5 py-0.5 rounded-full text-xs font-medium tabular-nums"
                         style={{
                             background: "var(--accent-soft)",
                             color: "var(--tag-text)",
@@ -96,7 +96,7 @@ const FeedbackSection = ({ productId, lng, initialFeedbacks }: FeedbackSectionPr
             {feedbacks.length > 0 && (
                 <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-6 items-center shadow-sm">
                     <div className="flex flex-col items-center sm:items-start gap-1.5 sm:border-r sm:border-[var(--border)] sm:pr-6">
-                        <span className="text-4xl font-bold text-[var(--text)] leading-none">
+                        <span className="text-4xl font-bold text-[var(--text)] leading-none tabular-nums">
                             {averageRating.toFixed(1)}
                         </span>
                         <div className="flex gap-0.5 mt-1">
@@ -129,7 +129,7 @@ const FeedbackSection = ({ productId, lng, initialFeedbacks }: FeedbackSectionPr
                                 ? Math.round((count / feedbacks.length) * 100)
                                 : 0;
                             return (
-                                <div key={star} className="flex items-center gap-3 text-xs">
+                                <div key={star} className="flex items-center gap-3 text-xs tabular-nums">
                                     <span className="w-8 text-right font-medium text-[var(--text)]">
                                         {star} ★
                                     </span>
@@ -167,7 +167,7 @@ const FeedbackSection = ({ productId, lng, initialFeedbacks }: FeedbackSectionPr
                         type="button"
                         onClick={() => loginModal.openModal()}
                         style={{ background: "var(--btn)" }}
-                        className="px-5 py-2.5 rounded-xl text-sm font-medium text-white hover:opacity-90 transition-opacity shrink-0 cursor-pointer"
+                        className="min-h-[44px] w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-medium text-white hover:opacity-90 active:scale-95 transition shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-mid)]"
                     >
                         {t("login_btn", "Увійти")}
                     </button>

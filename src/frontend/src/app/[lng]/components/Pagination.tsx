@@ -1,13 +1,13 @@
-import {number} from "yup";
-import {PaginationItem} from "@/app/[lng]/UI/PaginationItem";
+import { PaginationItem } from "@/app/[lng]/UI/PaginationItem";
 
-
-const Pagination = ({nums, currentPage}:{nums:number[], currentPage: number}) => {
+const Pagination = ({ nums, currentPage }: { nums: number[]; currentPage: number }) => {
+    if (!nums.length) return null;
     return (
-        <div className="mt-4 flex gap-4">
-            {nums.map((num:number)=> <PaginationItem key={num} num={num} currentPage={currentPage} />)}
-
-        </div>
+        <nav aria-label="Pagination" className="mt-4 flex flex-wrap justify-center gap-2">
+            {nums.map((num: number) => (
+                <PaginationItem key={num} num={num} currentPage={currentPage} />
+            ))}
+        </nav>
     );
 };
 

@@ -1,10 +1,11 @@
 'use client'
+
 import { useRef, useState } from "react";
 import { Formik, Form, Field as FormikField, ErrorMessage } from "formik";
 import * as Yup from "yup";
 import Image from "next/image";
 import IEditStoreModel from "@/models/store/IEditStoreModel";
-import {useT} from "next-i18next/client";
+import { useT } from "next-i18next/client";
 
 interface StoreItemModel {
     id: string;
@@ -27,7 +28,7 @@ interface Props {
 const EditStoreForm = ({ store, onSubmit, isLoading }: Props) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [activeIndex, setActiveIndex] = useState(0);
-    const {t} = useT('edit_store_form');
+    const { t } = useT('edit_store_form');
     const [existingImages, setExistingImages] = useState<string[]>(store?.images ?? []);
 
     const initialValues: IEditStoreModel = {
@@ -39,7 +40,7 @@ const EditStoreForm = ({ store, onSubmit, isLoading }: Props) => {
 
     const buildPreviewUrls = (newFiles: File[]) => [
         ...existingImages,
-        ...newFiles.map(f => URL.createObjectURL(f)),
+        ...newFiles.map((f) => URL.createObjectURL(f)),
     ];
 
     const removeImage = (
@@ -53,14 +54,12 @@ const EditStoreForm = ({ store, onSubmit, isLoading }: Props) => {
             const updated = existingImages.filter((_, i) => i !== index);
             setExistingImages(updated);
         } else {
-            // Видаляємо новий файл
             const fileIndex = index - existingCount;
             const updated = newFiles.filter((_, i) => i !== fileIndex);
             setFieldValue("images", updated);
         }
 
-
-        setActiveIndex(prev => {
+        setActiveIndex((prev) => {
             const newTotal = existingImages.length + newFiles.length - 1;
             return prev >= newTotal ? Math.max(newTotal - 1, 0) : prev;
         });
@@ -99,22 +98,20 @@ const EditStoreForm = ({ store, onSubmit, isLoading }: Props) => {
                 const total = previewUrls.length;
                 const safeIndex = Math.min(activeIndex, Math.max(total - 1, 0));
 
-                const prev = () => setActiveIndex(i => (i - 1 + total) % total);
-                const next = () => setActiveIndex(i => (i + 1) % total);
+                const prev = () => setActiveIndex((i) => (i - 1 + total) % total);
+                const next = () => setActiveIndex((i) => (i + 1) % total);
 
                 return (
-                    <div className="w-full p-6">
+                    <div className="w-full max-w-5xl mx-auto">
                         <Form className="h-full">
-                            <div className="flex gap-6 items-stretch h-full">
-
-
-                                <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 w-[55%]">
-                                    <p className="m-0 mb-4 text-[13px] font-semibold text-[var(--text)] uppercase tracking-wider">
+                            <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 items-stretch h-full">
+                                <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 w-full lg:w-[55%]">
+                                    <p className="m-0 mb-4 text-xs sm:text-[13px] font-semibold text-[var(--text)] uppercase tracking-wider">
                                         {t('store_images')}
                                     </p>
 
                                     {total > 0 ? (
-                                        <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-[var(--bg)] mb-3">
+                                        <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[var(--bg)] mb-3">
                                             <Image
                                                 src={previewUrls[safeIndex]}
                                                 alt={`store image ${safeIndex + 1}`}
@@ -123,15 +120,14 @@ const EditStoreForm = ({ store, onSubmit, isLoading }: Props) => {
                                                 unoptimized
                                             />
 
-
                                             <button
                                                 type="button"
                                                 onClick={() => removeImage(safeIndex, values.images, setFieldValue)}
-                                                className="absolute top-2 left-2 w-7 h-7 rounded-full bg-black/50 hover:bg-red-500/80 text-white flex items-center justify-center transition-colors"
-                                                title="Видалити фото"
+                                                className="absolute top-2 left-2 min-w-[36px] min-h-[36px] rounded-full bg-black/55 hover:bg-red-500/90 text-white flex items-center justify-center transition-colors cursor-pointer"
+                                                aria-label="Remove photo"
                                             >
-                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="M18 6 6 18M6 6l12 12"/>
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                    <path d="M18 6 6 18M6 6l12 12" />
                                                 </svg>
                                             </button>
 
@@ -140,14 +136,16 @@ const EditStoreForm = ({ store, onSubmit, isLoading }: Props) => {
                                                     <button
                                                         type="button"
                                                         onClick={prev}
-                                                        className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors"
+                                                        aria-label="Previous photo"
+                                                        className="absolute left-2 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center transition-colors cursor-pointer"
                                                     >
                                                         ‹
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={next}
-                                                        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors"
+                                                        aria-label="Next photo"
+                                                        className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center transition-colors cursor-pointer"
                                                     >
                                                         ›
                                                     </button>
@@ -159,7 +157,7 @@ const EditStoreForm = ({ store, onSubmit, isLoading }: Props) => {
                                                                 type="button"
                                                                 onClick={() => setActiveIndex(i)}
                                                                 className={`h-1.5 rounded-full transition-all ${
-                                                                    i === safeIndex ? "bg-white w-3" : "bg-white/50 w-1.5"
+                                                                    i === safeIndex ? "bg-white w-4" : "bg-white/50 w-1.5"
                                                                 }`}
                                                             />
                                                         ))}
@@ -167,48 +165,50 @@ const EditStoreForm = ({ store, onSubmit, isLoading }: Props) => {
                                                 </>
                                             )}
 
-                                            <span className="absolute top-2 right-2 text-[11px] text-white bg-black/40 px-2 py-0.5 rounded-full">
+                                            <span className="absolute top-2 right-2 text-[11px] text-white bg-black/45 px-2 py-0.5 rounded-full tabular-nums">
                                                 {safeIndex + 1} / {total}
                                             </span>
                                         </div>
                                     ) : (
                                         <div
                                             onClick={() => fileInputRef.current?.click()}
-                                            className="w-full aspect-video rounded-lg border-2 border-dashed border-[var(--border)] flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-blue-500/40 hover:bg-blue-500/5 transition-colors mb-3"
+                                            className="w-full aspect-video rounded-xl border-2 border-dashed border-[var(--border)] flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-blue-500/40 hover:bg-blue-500/5 transition-colors mb-3 p-4 text-center"
                                         >
                                             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                                <rect x="3" y="3" width="18" height="18" rx="2"/>
-                                                <circle cx="8.5" cy="8.5" r="1.5"/>
-                                                <path d="m21 15-5-5L5 21"/>
+                                                <rect x="3" y="3" width="18" height="18" rx="2" />
+                                                <circle cx="8.5" cy="8.5" r="1.5" />
+                                                <path d="m21 15-5-5L5 21" />
                                             </svg>
-                                            <span className="text-[13px] text-[var(--muted)]">Натисніть щоб додати фото</span>
+                                            <span className="text-xs sm:text-[13px] text-[var(--muted)]">
+                                                + {t('store_images')}
+                                            </span>
                                         </div>
                                     )}
 
                                     {total > 0 && (
-                                        <div className="flex gap-2 flex-wrap">
+                                        <div className="flex gap-2.5 flex-wrap">
                                             {previewUrls.map((url, i) => (
                                                 <div key={i} className="relative group">
                                                     <button
                                                         type="button"
                                                         onClick={() => setActiveIndex(i)}
-                                                        className={`relative w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
+                                                        className={`relative w-16 h-16 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
                                                             i === safeIndex
                                                                 ? "border-blue-500"
-                                                                : "border-[var(--border)] opacity-60 hover:opacity-100"
+                                                                : "border-[var(--border)] opacity-65 hover:opacity-100"
                                                         }`}
                                                     >
                                                         <Image src={url} alt="" fill className="object-cover" unoptimized />
                                                     </button>
 
-                                                    {/* Кнопка видалення на мініатюрі */}
                                                     <button
                                                         type="button"
+                                                        aria-label="Remove image"
                                                         onClick={() => removeImage(i, values.images, setFieldValue)}
-                                                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white items-center justify-center hidden group-hover:flex transition-all shadow-sm z-10"
+                                                        className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-red-500 text-white items-center justify-center flex lg:hidden lg:group-hover:flex transition-all shadow-xs z-10 cursor-pointer"
                                                     >
-                                                        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                                                            <path d="M18 6 6 18M6 6l12 12"/>
+                                                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                                                            <path d="M18 6 6 18M6 6l12 12" />
                                                         </svg>
                                                     </button>
                                                 </div>
@@ -217,7 +217,7 @@ const EditStoreForm = ({ store, onSubmit, isLoading }: Props) => {
                                             <button
                                                 type="button"
                                                 onClick={() => fileInputRef.current?.click()}
-                                                className="w-16 h-16 rounded-lg border-2 border-dashed border-[var(--border)] flex items-center justify-center text-[var(--muted)] text-xl hover:border-blue-500/40 hover:bg-blue-500/5 transition-colors"
+                                                className="w-16 h-16 rounded-xl border-2 border-dashed border-[var(--border)] flex items-center justify-center text-[var(--muted)] text-xl hover:border-blue-500/40 hover:bg-blue-500/5 transition-colors cursor-pointer"
                                             >
                                                 +
                                             </button>
@@ -230,7 +230,7 @@ const EditStoreForm = ({ store, onSubmit, isLoading }: Props) => {
                                         accept="image/*"
                                         multiple
                                         className="hidden"
-                                        onChange={e => {
+                                        onChange={(e) => {
                                             const files = Array.from(e.target.files ?? []);
                                             if (!files.length) return;
                                             const updated = [...values.images, ...files];
@@ -241,24 +241,24 @@ const EditStoreForm = ({ store, onSubmit, isLoading }: Props) => {
                                     />
                                 </div>
 
-                                {/* ── Праворуч: інфо + кнопка ── */}
-                                <div className="flex flex-col gap-4 w-[45%]">
-                                    <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 flex-1">
-                                        <p className="m-0 mb-4 text-[13px] font-semibold text-[var(--text)] uppercase tracking-wider">
+                                {/* Store Info + Save */}
+                                <div className="flex flex-col gap-4 w-full lg:w-[45%]">
+                                    <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 flex-1">
+                                        <p className="m-0 mb-4 text-xs sm:text-[13px] font-semibold text-[var(--text)] uppercase tracking-wider">
                                             {t('store_info')}
                                         </p>
                                         <div className="flex flex-col gap-4 h-full">
                                             <InputField name="name" label={t('name')} placeholder={t('name')} />
 
-                                            <div className="flex flex-col gap-1 flex-1">
-                                                <label className="text-[12px] font-medium text-[var(--muted)] uppercase tracking-wide">
+                                            <div className="flex flex-col gap-1.5 flex-1">
+                                                <label className="text-xs font-medium text-[var(--muted)] uppercase tracking-wide">
                                                     {t('description')}
                                                 </label>
                                                 <FormikField
                                                     as="textarea"
                                                     name="description"
                                                     placeholder={t('description')}
-                                                    className="px-3 py-2 rounded-lg text-[14px] text-[var(--text)] bg-[var(--bg)] border border-[var(--border)] outline-none transition-colors resize-none placeholder:text-[var(--muted)] focus:border-[var(--accent-mid)] w-full flex min-h-[300px]"
+                                                    className="px-3.5 py-2.5 rounded-xl text-sm text-[var(--text)] bg-[var(--bg)] border border-[var(--border)] outline-none transition-colors resize-y placeholder:text-[var(--muted)] focus:border-[var(--accent-mid)] w-full flex min-h-[180px] lg:min-h-[260px]"
                                                 />
                                                 <ErrorMessage
                                                     name="description"
@@ -269,26 +269,26 @@ const EditStoreForm = ({ store, onSubmit, isLoading }: Props) => {
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center gap-3">
+                                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                                         <button
                                             type="submit"
                                             disabled={isLoading || isSubmitting}
-                                            className="px-6 py-2.5 rounded-lg text-[14px] bg-[var(--tag)] font-semibold transition-opacity cursor-pointer text-[var(--tag-text)] border border-[var(--border)] disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-500/10 hover:border-blue-500/20 hover:text-blue-500 hover:shadow-sm"
+                                            style={{ background: "var(--btn)" }}
+                                            className="min-h-[44px] w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 active:scale-[0.99] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
                                             {isLoading || isSubmitting ? t('saving_changes') : t('save_changes')}
                                         </button>
 
                                         {submitCount > 0 && !isSubmitting && !isLoading && (
-                                            <span className="text-[13px] text-[var(--price)] flex items-center gap-1">
+                                            <span className="text-xs sm:text-[13px] text-[var(--price)] flex items-center gap-1">
                                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="M20 6 9 17l-5-5"/>
+                                                    <path d="M20 6 9 17l-5-5" />
                                                 </svg>
                                                 {t('saved')}
                                             </span>
                                         )}
                                     </div>
                                 </div>
-
                             </div>
                         </Form>
                     </div>
@@ -299,14 +299,14 @@ const EditStoreForm = ({ store, onSubmit, isLoading }: Props) => {
 };
 
 const InputField = ({ name, label, placeholder }: { name: string; label: string; placeholder?: string }) => (
-    <div className="flex flex-col gap-1">
-        <label className="text-[12px] font-medium text-[var(--muted)] uppercase tracking-wide">
+    <div className="flex flex-col gap-1.5">
+        <label className="text-xs font-medium text-[var(--muted)] uppercase tracking-wide">
             {label}
         </label>
         <FormikField
             name={name}
             placeholder={placeholder}
-            className="px-3 py-2 rounded-lg text-[14px] text-[var(--text)] bg-[var(--bg)] border border-[var(--border)] outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent-mid)]"
+            className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm text-[var(--text)] bg-[var(--bg)] border border-[var(--border)] outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent-mid)]"
         />
         <ErrorMessage name={name} component="p" className="text-[11px] text-[var(--sale)] m-0 mt-0.5" />
     </div>

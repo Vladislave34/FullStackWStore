@@ -18,7 +18,7 @@ const i18nConfig: I18nConfig = {
     ...(process.env.NODE_ENV === 'production'
         ? {
             resourceLoader: (language, namespace) =>
-                import(`./app/i18n/locales/${language}/${namespace}.json`)
+                import(`./public/locales/${language}/${namespace}.json`)
         }
         : {})
 }

@@ -1,4 +1,5 @@
 'use client'
+
 import { useFormikContext } from "formik";
 
 interface FormikInputProps<T> {
@@ -9,17 +10,19 @@ interface FormikInputProps<T> {
 }
 
 function FormikInput<T extends Record<string, string | number>>({
-                                                                    name,
-                                                                    label,
-                                                                    type = "text",
-                                                                    placeholder,
-                                                                }: FormikInputProps<T>) {
+    name,
+    label,
+    type = "text",
+    placeholder,
+}: FormikInputProps<T>) {
     const { values, errors, touched, handleChange, handleBlur } =
         useFormikContext<T>();
 
     return (
-        <div className="flex flex-col">
-            <label className="text-[13px] text-[#5F5E5A] mb-[6px]">{label}</label>
+        <div className="flex flex-col gap-1.5">
+            <label className="text-xs sm:text-[13px] font-medium text-[var(--muted)]">
+                {label}
+            </label>
             <input
                 name={name as string}
                 type={type}
@@ -28,22 +31,23 @@ function FormikInput<T extends Record<string, string | number>>({
                 onBlur={handleBlur}
                 placeholder={placeholder}
                 className="
-          bg-[var(--search)]
-          border border-[var(--border)]
-          rounded-[10px]
-          px-4 py-[10px]
-          text-sm text-[var(--placeholder)]
-          placeholder:text-[#B4B2A9]
-          outline-none
-          transition-colors
-          focus:border-[#888780]
-          w-full
-        "
+                    min-h-[44px]
+                    bg-[var(--search)]
+                    border border-[var(--border)]
+                    rounded-xl
+                    px-3.5 py-2.5
+                    text-sm text-[var(--placeholder)]
+                    placeholder:text-[var(--muted)]
+                    outline-none
+                    transition-colors
+                    focus:border-[var(--accent-mid)]
+                    w-full
+                "
             />
             {touched[name] && errors[name] && (
-                <span className="text-[#A32D2D] text-[12px] mt-[5px]">
-          {errors[name] as string}
-        </span>
+                <span className="text-[var(--sale)] text-xs">
+                    {errors[name] as string}
+                </span>
             )}
         </div>
     );

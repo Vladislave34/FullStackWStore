@@ -1,5 +1,6 @@
 "use client"
-import React, {useState} from 'react';
+
+import React, { useState } from 'react';
 import {
     AreaChart,
     Area,
@@ -10,7 +11,7 @@ import {
 } from 'recharts';
 import { statisticsApi } from "@/services/statisticsService";
 import CustomSelect from "@/app/[lng]/UI/SelectButton";
-import {useT} from "next-i18next/client";
+import { useT } from "next-i18next/client";
 
 const formatDate = (isoString: string) => {
     const d = new Date(isoString);
@@ -27,7 +28,6 @@ interface CustomDotProps {
     };
 }
 
-// Кастомна точка: кружок кольору --price + підпис координат над нею
 const CustomDot = (props: CustomDotProps) => {
     const { cx, cy, payload } = props;
     if (!cy) return null;
@@ -36,9 +36,9 @@ const CustomDot = (props: CustomDotProps) => {
             <circle cx={cx} cy={cy} r={4} fill="var(--price)" stroke="var(--surface)" strokeWidth={1.5} />
             <text
                 x={cx}
-                y={cy - 14}
+                y={cy - 12}
                 textAnchor="middle"
-                fontSize={13}
+                fontSize={11}
                 fontWeight={600}
                 fill="var(--text)"
             >
@@ -49,28 +49,25 @@ const CustomDot = (props: CustomDotProps) => {
 };
 
 export default function IncomeAreaChart() {
-    const {t} = useT('statistics');
+    const { t } = useT('statistics');
     const times = ["30", "60", "90", "180", "365"];
-    const [period, setPeriod] = useState<string | null>("30")
+    const [period, setPeriod] = useState<string | null>("30");
     const { data: rawData, isLoading, isError } = statisticsApi.useGetStatisticsQuery(Number(period));
 
     if (isLoading) {
         return (
-            <div className="w-full rounded-xl p-5 border-2" style={{ height: 460, background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--text)' }}>
-                Завантаження...
-            </div>
+            <div className="w-full h-[340px] sm:h-[440px] rounded-2xl p-4 sm:p-5 border border-[var(--border)] bg-[var(--surface)] animate-pulse" />
         );
     }
 
     if (isError || !rawData) {
         return (
-            <div className="w-full rounded-xl p-5 border-2" style={{ height: 460, background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--sale)' }}>
-                Не вдалося завантажити дані
+            <div className="w-full h-[220px] rounded-2xl p-5 border border-[var(--border)] bg-[var(--surface)] flex items-center justify-center text-sm text-[var(--sale)]">
+                {t('income_area_chart')}
             </div>
         );
     }
 
-    // interval = порядковий номер точки (1..n), value = дохід
     const chartData = rawData.map((item, i) => ({
         interval: i + 1,
         value: item.income,
@@ -78,48 +75,55 @@ export default function IncomeAreaChart() {
     }));
 
     return (
-        <div
-            className="w-full rounded-xl p-5 border-2"
-            style={{ height: 460, background: 'var(--surface)', borderColor: 'var(--border)' }}
-        >
-            <div className="flex flex-row w-full justify-between">
-            <div className="mb-2 text-lg font-semibold" style={{ color: 'var(--text)' }}>
-                {t('income_area_chart')}
+        <div className="w-full h-[360px] sm:h-[460px] rounded-2xl p-4 sm:p-5 border border-[var(--border)] bg-[var(--surface)] flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center w-full justify-between gap-3">
+                <h2 className="text-base sm:text-lg font-semibold tracking-tight text-[var(--text)]">
+                    {t('income_area_chart')}
+                </h2>
+                <div className="w-full sm:w-36">
+                    <CustomSelect
+                        label={t("period")}
+                        name={t("period")}
+                        options={times}
+                        value={period}
+                        onChange={(v) => setPeriod(v ?? "30")}
+                    />
+                </div>
             </div>
-            <CustomSelect name={t("period")} options={times} value={period} onChange={setPeriod} />
+            <div className="flex-1 min-h-0 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                        data={chartData}
+                        margin={{ top: 28, right: 16, left: -12, bottom: 24 }}
+                    >
+                        <CartesianGrid stroke="var(--border)" />
+                        <XAxis
+                            dataKey="dateLabel"
+                            type="category"
+                            stroke="var(--muted)"
+                            tick={{ fontSize: 11, angle: -45, textAnchor: 'end', fill: 'var(--muted)' }}
+                            height={52}
+                            interval="preserveStartEnd"
+                        />
+                        <YAxis
+                            stroke="var(--muted)"
+                            tick={{ fontSize: 11, fill: 'var(--muted)' }}
+                            domain={[0, 'dataMax + 500']}
+                        />
+                        <Area
+                            type="linear"
+                            dataKey="value"
+                            stroke="var(--price)"
+                            strokeWidth={2.5}
+                            fill="var(--price)"
+                            fillOpacity={0.25}
+                            dot={<CustomDot />}
+                            activeDot={false}
+                            isAnimationActive={false}
+                        />
+                    </AreaChart>
+                </ResponsiveContainer>
             </div>
-            <ResponsiveContainer width="100%" height="85%">
-                <AreaChart
-                    data={chartData}
-                    margin={{ top: 40, right: 30, left: 10, bottom: 50 }}
-                >
-                    <CartesianGrid stroke="var(--border)" />
-                    <XAxis
-                        dataKey="dateLabel"
-                        type="category"
-                        stroke="var(--muted)"
-                        tick={{ fontSize: 13, angle: -90, textAnchor: 'end', fill: 'var(--muted)' }}
-                        height={70}
-                        interval={0}
-                    />
-                    <YAxis
-                        stroke="var(--muted)"
-                        tick={{ fontSize: 13, fill: 'var(--muted)' }}
-                        domain={[0, 'dataMax + 500']}
-                    />
-                    <Area
-                        type="linear"
-                        dataKey="value"
-                        stroke="var(--price)"
-                        strokeWidth={2.5}
-                        fill="var(--price)"
-                        fillOpacity={0.25}
-                        dot={<CustomDot />}
-                        activeDot={false}
-                        isAnimationActive={false}
-                    />
-                </AreaChart>
-            </ResponsiveContainer>
         </div>
     );
 }

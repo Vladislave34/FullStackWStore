@@ -1,4 +1,5 @@
 "use client"
+
 import { type ReactNode, useEffect } from "react";
 import { createPortal } from "react-dom";
 
@@ -11,7 +12,7 @@ interface ModalProps {
 }
 
 const sizeMap = {
-    sm: "max-w-[360px]",
+    sm: "max-w-[380px]",
     md: "max-w-[480px]",
     lg: "max-w-[640px]",
 };
@@ -32,56 +33,57 @@ const Modal = ({ isOpen, closeModal, children, title, size = "md" }: ModalProps)
 
     return createPortal(
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-4 bg-black/45 backdrop-blur-xs"
             onClick={closeModal}
         >
             <div
                 className={`
                     relative w-full ${sizeMap[size]}
+                    max-h-[90dvh] overflow-y-auto
                     bg-[var(--surface)]
                     border border-[var(--border)]
                     rounded-2xl
                     shadow-xl
-                    p-6
+                    p-4 sm:p-6
                     animate-in fade-in zoom-in-95 duration-150
                 `}
                 onClick={(e) => e.stopPropagation()}
             >
-                {/* Header */}
-                {title && (
-                    <div className="flex items-center justify-between mb-5">
-                        <h2 className="text-[18px] font-medium text-[var(--logo-text)]">
+                {title ? (
+                    <div className="flex items-center justify-between mb-4 gap-2">
+                        <h2 className="text-lg font-semibold tracking-tight text-[var(--text)]">
                             {title}
                         </h2>
                         <button
+                            type="button"
                             onClick={closeModal}
                             className="
-                                w-8 h-8 flex items-center justify-center
-                                rounded-lg text-[#888780]
+                                min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center
+                                rounded-xl text-[var(--muted)]
                                 hover:bg-[var(--hover-bg)]
                                 hover:text-[var(--text)]
-                                transition-colors text-lg
+                                transition-colors text-lg cursor-pointer
+                                focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-mid)]
                             "
-                            aria-label="Закрити"
+                            aria-label="Close"
                         >
                             ✕
                         </button>
                     </div>
-                )}
-
-                {/* Close без title */}
-                {!title && (
+                ) : (
                     <button
+                        type="button"
                         onClick={closeModal}
                         className="
-                            absolute top-4 right-4
-                            w-8 h-8 flex items-center justify-center
-                            rounded-lg text-[#888780]
+                            absolute top-2.5 right-2.5 z-10
+                            min-w-[44px] min-h-[44px] flex items-center justify-center
+                            rounded-xl text-[var(--muted)]
                             hover:bg-[var(--hover-bg)]
                             hover:text-[var(--text)]
-                            transition-colors text-lg
+                            transition-colors text-lg cursor-pointer
+                            focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-mid)]
                         "
-                        aria-label="Закрити"
+                        aria-label="Close"
                     >
                         ✕
                     </button>

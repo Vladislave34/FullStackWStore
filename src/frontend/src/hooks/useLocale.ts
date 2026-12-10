@@ -1,13 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { useLocale as useIntlLocale } from "next-intl";
 
 export function useLocale() {
     const router = useRouter();
+    const pathname = usePathname();
     const [isPending, startTransition] = useTransition();
-    const locale = useIntlLocale(); // бере поточну локаль з next-intl
+    const locale = pathname.split("/")[1] || "uk";
 
     const toggleLocale = () => {
         const newLocale = locale === "uk" ? "en" : "uk";

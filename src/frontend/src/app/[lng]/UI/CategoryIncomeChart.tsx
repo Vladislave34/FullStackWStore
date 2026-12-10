@@ -1,5 +1,6 @@
 "use client"
-import React, { useState } from 'react';
+
+import React from 'react';
 import {
     BarChart,
     Bar,
@@ -10,8 +11,7 @@ import {
     Cell,
 } from 'recharts';
 import { statisticsApi } from "@/services/statisticsService";
-import CustomSelect from "@/app/[lng]/UI/SelectButton";
-import {useT} from "next-i18next/client";
+import { useT } from "next-i18next/client";
 
 interface CategoryIncomeItem {
     startDate: string;
@@ -36,7 +36,7 @@ const CustomBarLabel = (props: CustomBarLabelProps) => {
             x={x + width / 2}
             y={y - 8}
             textAnchor="middle"
-            fontSize={13}
+            fontSize={11}
             fontWeight={600}
             fill="var(--text)"
         >
@@ -46,22 +46,19 @@ const CustomBarLabel = (props: CustomBarLabelProps) => {
 };
 
 export default function CategoryIncomeChart({ lng }: { lng: string }) {
-    const {t} = useT('statistics');
-
+    const { t } = useT('statistics');
     const { data: rawData, isLoading, isError } = statisticsApi.useGetStatisticsByCategoryQuery();
 
     if (isLoading) {
         return (
-            <div className="w-full rounded-xl p-5 border-2" style={{ height: 460, background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--text)' }}>
-                Завантаження...
-            </div>
+            <div className="w-full h-[340px] sm:h-[440px] rounded-2xl p-4 sm:p-5 border border-[var(--border)] bg-[var(--surface)] animate-pulse" />
         );
     }
 
     if (isError || !rawData) {
         return (
-            <div className="w-full rounded-xl p-5 border-2" style={{ height: 460, background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--sale)' }}>
-                Не вдалося завантажити дані
+            <div className="w-full h-[220px] rounded-2xl p-5 border border-[var(--border)] bg-[var(--surface)] flex items-center justify-center text-sm text-[var(--sale)]">
+                {t('category_income_chart')}
             </div>
         );
     }
@@ -72,45 +69,42 @@ export default function CategoryIncomeChart({ lng }: { lng: string }) {
     }));
 
     return (
-        <div
-            className="w-full rounded-xl p-5 border-2"
-            style={{ height: 460, background: 'var(--surface)', borderColor: 'var(--border)' }}
-        >
-            <div className="flex flex-row w-full justify-between">
-                <div className="mb-2 text-lg font-semibold" style={{ color: 'var(--text)' }}>
-                    {t('category_income_chart')}
-                </div>
-            </div>
-            <ResponsiveContainer width="100%" height="85%">
-                <BarChart
-                    data={chartData}
-                    margin={{ top: 30, right: 30, left: 10, bottom: 10 }}
-                >
-                    <CartesianGrid stroke="var(--border)" vertical={false} />
-                    <XAxis
-                        dataKey="name"
-                        stroke="var(--muted)"
-                        tick={{ fontSize: 13, fill: 'var(--muted)' }}
-                    />
-                    <YAxis
-                        stroke="var(--muted)"
-                        tick={{ fontSize: 13, fill: 'var(--muted)' }}
-                        domain={[0, 'dataMax + 500']}
-                    />
-                    <Bar
-                        dataKey="income"
-                        fill="var(--price)"
-                        radius={[6, 6, 0, 0]}
-                        barSize={60}
-                        label={<CustomBarLabel />}
-                        isAnimationActive={false}
+        <div className="w-full h-[340px] sm:h-[440px] rounded-2xl p-4 sm:p-5 border border-[var(--border)] bg-[var(--surface)] flex flex-col gap-3">
+            <h2 className="text-base sm:text-lg font-semibold tracking-tight text-[var(--text)]">
+                {t('category_income_chart')}
+            </h2>
+            <div className="flex-1 min-h-0 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                        data={chartData}
+                        margin={{ top: 24, right: 16, left: -12, bottom: 16 }}
                     >
-                        {chartData.map((_, i) => (
-                            <Cell key={i} fill="var(--price)" />
-                        ))}
-                    </Bar>
-                </BarChart>
-            </ResponsiveContainer>
+                        <CartesianGrid stroke="var(--border)" vertical={false} />
+                        <XAxis
+                            dataKey="name"
+                            stroke="var(--muted)"
+                            tick={{ fontSize: 11, fill: 'var(--muted)' }}
+                        />
+                        <YAxis
+                            stroke="var(--muted)"
+                            tick={{ fontSize: 11, fill: 'var(--muted)' }}
+                            domain={[0, 'dataMax + 500']}
+                        />
+                        <Bar
+                            dataKey="income"
+                            fill="var(--price)"
+                            radius={[6, 6, 0, 0]}
+                            maxBarSize={56}
+                            label={<CustomBarLabel />}
+                            isAnimationActive={false}
+                        >
+                            {chartData.map((_, i) => (
+                                <Cell key={i} fill="var(--price)" />
+                            ))}
+                        </Bar>
+                    </BarChart>
+                </ResponsiveContainer>
+            </div>
         </div>
     );
 }

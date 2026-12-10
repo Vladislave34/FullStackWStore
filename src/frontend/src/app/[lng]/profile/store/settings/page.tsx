@@ -1,21 +1,27 @@
 "use client"
-import EditStoreForm from "@/app/[lng]/UI/forms/EditStoreForm";
-import {storeApi} from "@/services/storeService";
-import {useDispatch} from "react-redux";
 
+import EditStoreForm from "@/app/[lng]/UI/forms/EditStoreForm";
+import { storeApi } from "@/services/storeService";
 
 const Page = () => {
-    const {data, isLoading} = storeApi.useGetStoreQuery();
+    const { data, isLoading } = storeApi.useGetStoreQuery();
     const [editStore] = storeApi.useEditStoreMutation();
-    const store = data;
-    if(store=== undefined ) {
-        return null;
+
+    if (isLoading || data === undefined) {
+        return (
+            <div className="p-4 sm:p-6 lg:p-8 w-full">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="h-80 rounded-2xl bg-[var(--card)] border border-[var(--border)] animate-pulse" />
+                    <div className="h-80 rounded-2xl bg-[var(--card)] border border-[var(--border)] animate-pulse" />
+                </div>
+            </div>
+        );
     }
 
     return (
-        <div className="p-8 flex justify-center items-center min-h-screen ">
+        <div className="p-4 sm:p-6 lg:p-8 flex justify-center items-start min-h-[calc(100vh-75px)] w-full">
             <EditStoreForm
-                store={store}  // твій IStore об'єкт
+                store={data}
                 isLoading={isLoading}
                 onSubmit={async (values) => {
                     await editStore(values).unwrap();

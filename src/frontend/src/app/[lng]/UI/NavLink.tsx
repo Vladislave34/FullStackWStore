@@ -5,8 +5,8 @@ import { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 
 const GENDER_IDS: Record<"women" | "men", string> = {
-    women: "019f563d-770b-7be3-b6ce-605b9ea8965c", // заміни на реальні id/slug з бекенду
-    men: "019f563d-7709-7a54-af0d-1f775ae5ce77",
+    women: "019fd2e6-cb32-7371-8940-98b2f53640b7",
+    men: "019fd2e6-cb30-7559-99b0-5b28a214566e",
 };
 
 const NavLink = ({

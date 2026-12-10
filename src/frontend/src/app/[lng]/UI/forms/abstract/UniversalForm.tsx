@@ -13,14 +13,14 @@ interface UniversalFormProps<T extends FormikValues> {
 }
 
 const UniversalForm = <T extends FormikValues>({
-                                                   initialValues,
-                                                   validationSchema,
-                                                   onSubmit,
-                                                   children,
-                                                   title,
-                                                   subtitle,
-                                                   submitLabel = "Підтвердити",
-                                               }: UniversalFormProps<T>): ReactElement => {
+    initialValues,
+    validationSchema,
+    onSubmit,
+    children,
+    title,
+    subtitle,
+    submitLabel = "Підтвердити",
+}: UniversalFormProps<T>): ReactElement => {
     const formik = useFormik<T>({
         initialValues,
         validationSchema,
@@ -30,33 +30,36 @@ const UniversalForm = <T extends FormikValues>({
     return (
         <FormikProvider value={formik}>
             {title && (
-                <div className="mb-3">
-                    <h1 className="text-[22px] font-medium text-[var(--logo-text)]">
+                <div className="mb-4">
+                    <h2 className="text-xl font-semibold tracking-tight text-[var(--logo-text)]">
                         {title}
-                    </h1>
+                    </h2>
                     {subtitle && (
-                        <p className="text-[13px] text-[#888780] mt-1">{subtitle}</p>
+                        <p className="text-xs sm:text-sm text-[var(--muted)] mt-1">{subtitle}</p>
                     )}
                 </div>
             )}
 
-            <Form className="flex flex-col gap-[10px]">
+            <Form className="flex flex-col gap-3">
                 {children}
 
                 <button
                     type="submit"
+                    disabled={formik.isSubmitting}
                     className="
-            w-full mt-2
-            rounded-[10px]
-            bg-[var(--button-bg)]
-            py-3
-            border-1 hover:cursor-pointer
-            text-sm font-medium
-            text-[var(--button-text)]
-            hover:opacity-85
-            active:scale-[0.99]
-            transition-all overflow-y-auto
-          "
+                        w-full mt-2 min-h-[46px]
+                        rounded-xl
+                        bg-[var(--button-bg)]
+                        py-3 px-4
+                        cursor-pointer
+                        text-sm font-semibold
+                        text-[var(--button-text)]
+                        hover:opacity-90
+                        active:scale-[0.99]
+                        disabled:opacity-50 disabled:cursor-not-allowed
+                        transition-all
+                        focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-mid)]
+                    "
                 >
                     {submitLabel}
                 </button>

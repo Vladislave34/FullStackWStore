@@ -1,38 +1,37 @@
 "use client";
 
-import {useEffect, useState} from "react";
+import { useEffect, useState } from "react";
 import SearchBar from "@/app/[lng]/UI/SearchBar";
 import CustomSelect from "@/app/[lng]/UI/SelectButton";
 import Modal from "@/app/[lng]/UI/Modal";
 import CreateProductForm from "@/app/[lng]/UI/forms/CreateProductForm";
-import {categoryApi} from "@/services/categoryService";
+import { categoryApi } from "@/services/categoryService";
+import { useAppDispatch } from "@/hooks/redux";
+import { setCategoryForSearch } from "@/store/reducers/searchSlice";
+import { useT } from "next-i18next/client";
 
-import {useAppDispatch} from "@/hooks/redux";
-import {setCategoryForSearch} from "@/store/reducers/searchSlice";
-import {useT} from "next-i18next/client";
-
-
-
-export default function ProductsToolbar({lng}: { lng: string }) {
+export default function ProductsToolbar({ lng }: { lng: string }) {
     const dispatch = useAppDispatch();
     const [category, setCategory] = useState<string | null>(null);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const {data} = categoryApi.useFetchAllCategoriesQuery(lng);
-    const {t} = useT('store_products');
-    const categoties =  data?.map(category => category.name) ?? [""]
+    const { data } = categoryApi.useFetchAllCategoriesQuery(lng);
+    const { t } = useT('store_products');
+    const categories = data?.map((c) => c.name) ?? [];
+
     useEffect(() => {
-        dispatch(setCategoryForSearch(data?.find(x=> x.name === category)));
-    }, [category]);
+        dispatch(setCategoryForSearch(data?.find((x) => x.name === category)));
+    }, [category, data, dispatch]);
+
     return (
         <>
-            <div className="flex flex-row items-center gap-3">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 w-full lg:w-auto">
                 <SearchBar isStoreOwner={true} />
 
-                <div className="w-48">
+                <div className="w-full sm:w-48">
                     <CustomSelect
                         label={t('select')}
                         name="category"
-                        options={categoties}
+                        options={categories}
                         value={category}
                         onChange={setCategory}
                     />
@@ -41,11 +40,13 @@ export default function ProductsToolbar({lng}: { lng: string }) {
                 <button
                     type="button"
                     onClick={() => setIsAddModalOpen(true)}
+                    style={{ background: "var(--btn)" }}
                     className="
-                        h-[42px] px-4
-                        bg-[var(--btn)] text-white text-sm font-semibold
-                        rounded-lg hover:opacity-90 transition-opacity
-                        flex items-center gap-2 whitespace-nowrap
+                        min-h-[44px] px-4
+                        text-white text-sm font-semibold
+                        rounded-xl hover:opacity-90 active:scale-[0.99] transition
+                        flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer
+                        focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-mid)]
                     "
                 >
                     + {t('add_product')}
@@ -53,8 +54,8 @@ export default function ProductsToolbar({lng}: { lng: string }) {
             </div>
 
             {isAddModalOpen && (
-                <Modal isOpen={isAddModalOpen} closeModal={() => setIsAddModalOpen(false)} >
-                    <CreateProductForm lng={lng} closeModal={() => setIsAddModalOpen(false)}  />
+                <Modal isOpen={isAddModalOpen} closeModal={() => setIsAddModalOpen(false)}>
+                    <CreateProductForm lng={lng} closeModal={() => setIsAddModalOpen(false)} />
                 </Modal>
             )}
         </>

@@ -13,9 +13,11 @@ export default function SwitchThemeIcon() {
 
     if (!mounted) {
         return (
-            <Icon height={40} width={40}>
-                <div style={{ width: 21, height: 21 }} />
-            </Icon>
+            <div className="min-h-[44px] min-w-[44px]">
+                <Icon height={44} width={44}>
+                    <div style={{ width: 20, height: 20 }} />
+                </Icon>
+            </div>
         );
     }
 
@@ -23,12 +25,17 @@ export default function SwitchThemeIcon() {
         setTheme(resolvedTheme === "dark" ? "light" : "dark");
 
     return (
-        <div onClick={switchTheme}>
-            <Icon height={40} width={40}>
+        <button
+            type="button"
+            onClick={switchTheme}
+            aria-label="Toggle theme"
+            className="min-h-[44px] min-w-[44px] rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-mid)] active:scale-95 transition-transform"
+        >
+            <Icon height={44} width={44}>
                 {resolvedTheme === "dark"
-                    ? <FaMoon size={21} color="var(--accent-mid)" />
-                    : <FaSun size={21} color="var(--accent-mid)" />}
+                    ? <FaMoon size={19} color="var(--accent-mid)" />
+                    : <FaSun size={19} color="var(--accent-mid)" />}
             </Icon>
-        </div>
+        </button>
     );
 }
