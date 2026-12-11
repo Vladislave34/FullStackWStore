@@ -14,17 +14,31 @@ public class ProductVariantService(
     AppStoreContext context,
     IRedisService redisService,
     IMapper mapper,
+    ISearchService searchService,
     IEntityImageService<ProductVariantImageEntity,
             ProductVariantImageAddModel,
             ProductVariantImageItemModel>
             productImageService
     ) : IProductVariantServices
 {
+    private async Task ReindexProductAsync(Guid productId, CancellationToken ct)
+    {
+        var product = await context.Products
+            .Include(p => p.Variants.Where(v => !v.IsDeleted))
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == productId && !p.IsDeleted, ct);
+
+        if (product != null)
+        {
+            await searchService.IndexProductAsync(product);
+        }
+    }
     public async Task AddProductVariant(ProductVariantAddUpdateModel model,  CancellationToken ct)
     {
         var entity = mapper.Map<ProductVariantEntity>(model);
         await context.ProductVariants.AddAsync(entity, ct);
         await context.SaveChangesAsync(ct);
+        await ReindexProductAsync(entity.ProductId, ct);
 
         if (model.Images.Any())
         {
@@ -58,6 +72,7 @@ public class ProductVariantService(
             model.Images.Select(f => new ProductVariantImageAddModel() { file = f }).ToList(), ct);
 
         await context.SaveChangesAsync(ct);
+        await ReindexProductAsync(entity.ProductId, ct);
 
         
         var reloaded = await context.ProductVariants
@@ -92,8 +107,11 @@ public class ProductVariantService(
         }
 
         await context.SaveChangesAsync(ct);
+        await ReindexProductAsync(entity.ProductId, ct);
         await redisService.RemoveAsync($"productvariant:{id}");
         await redisService.RemoveByPrefixAsync($"productvariants:{entity.ProductId}");
+        await redisService.RemoveByPrefixAsync("products:");
+        await redisService.RemoveByPrefixAsync("product:");
     }
 
     public async Task RemoveAllProductVariants(CancellationToken ct)
@@ -110,7 +128,10 @@ public class ProductVariantService(
         }
 
         await context.SaveChangesAsync(ct);
+        await searchService.ReindexAllAsync();
         await redisService.RemoveByPrefixAsync("productvariants:");
+        await redisService.RemoveByPrefixAsync("products:");
+        await redisService.RemoveByPrefixAsync($"product:");
     }
 
     public async Task<IEnumerable<ProductVariantItemModel>> GetAllProductVariantsByProductId(

@@ -339,7 +339,7 @@ public static class DataSeeder
         var s3 = sp.GetRequiredService<IAmazonS3>();
 
         await context.Database.MigrateAsync();
-
+        await searchService.EnsureIndexCreatedAsync();
         
         var seeder = new SeederRunner(context, redisService, mapper, imageService, searchService, userManager, roleManager, s3);
         await seeder.RunAsync(ct);

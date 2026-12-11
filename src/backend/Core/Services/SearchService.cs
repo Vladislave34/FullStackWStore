@@ -30,7 +30,7 @@ public class SearchService(IElasticClient elasticClient, IMapper mapper, AppStor
     public async Task ReindexAllAsync()
     {
         var products = await context.Products
-            .Include(p => p.Variants)
+            .Include(p => p.Variants.Where(x=>!x.IsDeleted))
             .ToListAsync();
 
         foreach (var product in products)
@@ -46,7 +46,9 @@ public class SearchService(IElasticClient elasticClient, IMapper mapper, AppStor
 
         var createResponse = await elasticClient.Indices.CreateAsync(Index, c => c
             .Map<ProductSearchModel>(m => m
+                .AutoMap()
                 .Properties(p => p
+                    .Keyword(k => k.Name(n => n.Id))
                     .Keyword(k => k.Name(n => n.CategoryId))
                     .Keyword(k => k.Name(n => n.GenderId))
                     .Keyword(k => k.Name(n => n.StoreId))
@@ -82,13 +84,13 @@ public class SearchService(IElasticClient elasticClient, IMapper mapper, AppStor
 
         if (storeId.HasValue)
             filters.Add(f => f.Term(t => t
-                .Field("storeId.keyword")
-                .Value(storeId.Value.ToString())));
+                .Field(p => p.StoreId)
+                .Value(storeId.Value)));
 
         if (categoryId.HasValue)
             filters.Add(f => f.Term(t => t
-                .Field("categoryId.keyword")
-                .Value(categoryId.Value.ToString())));
+                .Field(p => p.CategoryId)
+                .Value(categoryId.Value)));
 
         var response = await elasticClient.SearchAsync<ProductSearchModel>(s => s
             .Index(Index)
