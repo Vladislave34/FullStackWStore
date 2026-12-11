@@ -316,6 +316,11 @@ if (app.Environment.IsDevelopment())
 
 try
 {
+    using (var scope = app.Services.CreateScope())
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AppStoreContext>(); 
+        db.Database.Migrate();
+    }
     app.Run();
 }
 catch (Exception ex)
