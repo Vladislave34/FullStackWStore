@@ -301,26 +301,21 @@ catch (Exception ex)
     throw;
 }
 
-if (app.Environment.IsDevelopment())
-{
-    try
-    {
-        await DataSeeder.SeedAsync(app.Services, CancellationToken.None);
-    }
-    catch (Exception ex)
-    {
-        startupLogger.LogError(ex, "Error while seeding the database (DataSeeder.SeedAsync).");
-      
-    }
-}
 
 try
 {
-    using (var scope = app.Services.CreateScope())
-    {
-        var db = scope.ServiceProvider.GetRequiredService<AppStoreContext>(); 
-        db.Database.Migrate();
-    }
+    await DataSeeder.SeedAsync(app.Services, CancellationToken.None);
+}
+catch (Exception ex)
+{
+    startupLogger.LogError(ex, "Error while seeding the database (DataSeeder.SeedAsync).");
+      
+}
+
+
+try
+{
+    
     app.Run();
 }
 catch (Exception ex)
