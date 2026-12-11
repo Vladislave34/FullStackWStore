@@ -43,6 +43,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_URL=https://wstore-api.v1dkos.tech
             NEXT_PUBLIC_API_BASE_URL=https://wstore-api.v1dkos.tech
+            NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/wstore-frontend:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
