@@ -1,13 +1,27 @@
 using Core.Interfaces;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Telegram.Bot;
 
 namespace Core.Services;
 
-
-public class TelegramNotificationService(IConfiguration config) : ITelegramNotificationService
+public class TelegramNotificationService : ITelegramNotificationService
 {
-    private readonly TelegramBotClient _bot = new(config["Telegram:BotToken"]!);
+    private readonly TelegramBotClient? _bot;
+    private readonly ILogger<TelegramNotificationService> _logger;
+
+    public TelegramNotificationService(IConfiguration config, ILogger<TelegramNotificationService> logger)
+    {
+        _logger = logger;
+        var token = config["Telegram:BotToken"];
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            _logger.LogWarning("Telegram:BotToken is not configured. Telegram notifications are disabled.");
+            return;
+        }
+
+        _bot = new TelegramBotClient(token);
+    }
 
     public async Task SendOrderStatusAsync(long chatId, string orderStatus, Guid orderId)
     {
@@ -21,11 +35,24 @@ public class TelegramNotificationService(IConfiguration config) : ITelegramNotif
             _            => $"ℹ️ Статус замовлення #{orderId.ToString()[..8]}: {orderStatus}"
         };
 
-        await _bot.SendMessage(chatId, message);
+        await SendMessageAsync(chatId, message);
     }
 
     public async Task SendMessageAsync(long chatId, string message)
     {
-        await _bot.SendMessage(chatId, message);
+        if (_bot is null)
+        {
+            _logger.LogWarning("Skipping Telegram message to chat {ChatId}: Telegram bot is not configured.", chatId);
+            return;
+        }
+
+        try
+        {
+            await _bot.SendMessage(chatId, message);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to send Telegram message to chat {ChatId}.", chatId);
+        }
     }
 }

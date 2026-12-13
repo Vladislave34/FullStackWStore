@@ -95,6 +95,7 @@ services:
       Minio__AccessKey: ${MINIO_ROOT_USER:-minioadmin}
       Minio__SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
       Minio__UseSSL: ${Minio__UseSSL:-false}
+      Telegram__BotToken: "${TELEGRAM_BOT_TOKEN:-}"
     ports:
       - "127.0.0.1:8080:8080"
     networks:
