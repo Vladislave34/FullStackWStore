@@ -11,13 +11,31 @@ namespace Core.Services;
 
 public class CartItemService(AppStoreContext  context, IRedisService redisService, IMapper mapper, IAuthService authService, ISearchService searchService) : ICartItemService
 {
+    private static decimal CalculateUnitPrice(ProductVariantEntity variant)
+    {
+        var salePercent = variant.Sale != null && !variant.Sale.IsDeleted ? variant.Sale.Percent : 0;
+        var discounted = variant.Price - variant.Price * (salePercent / 100m);
+        return Math.Round(discounted, 0, MidpointRounding.AwayFromZero);
+    }
+
     public async Task AddCartItem(CartItemAddUpdateModel model, CancellationToken ct)
     {
         var userId = await authService.GetUserIdAsync();
         var ownsCart = await context.Carts
-            .AnyAsync(x => x.Id == model.CartId && x.UserId == userId, ct);
+            .AnyAsync(x => x.Id == model.CartId && x.UserId == userId && !x.IsDeleted, ct);
         if (!ownsCart)
             throw new Exception("This cart does not belong to you");
+
+        if (model.Quantity <= 0)
+            throw new Exception("Quantity must be greater than zero");
+
+        var variant = await context.ProductVariants
+            .Include(v => v.Sale)
+            .Include(v => v.Product)
+            .FirstOrDefaultAsync(v => v.Id == model.ProductVariantId && !v.IsDeleted && !v.Product.IsDeleted, ct)
+            ?? throw new Exception("Product variant not found");
+
+        var unitPrice = CalculateUnitPrice(variant);
 
         var existing = await context.CartItems
             .FirstOrDefaultAsync(x => x.CartId == model.CartId
@@ -27,17 +45,19 @@ public class CartItemService(AppStoreContext  context, IRedisService redisServic
         if (existing != null)
         {
             existing.Quantity += model.Quantity;
-            existing.Price += model.Price * model.Quantity;
+            existing.Price = unitPrice;
             await context.SaveChangesAsync(ct);
             var item_ = mapper.Map<CartItemItemModel>(existing);
             await redisService.SetAsync($"cartitem:{item_.Id}", item_, TimeSpan.FromMinutes(10));
             await redisService.RemoveAsync("cartitems:all");
             await redisService.RemoveByPrefixAsync("cartitems:all:");
-            await redisService.RemoveByPrefixAsync($"cartitems:all:{userId}");
+            await redisService.RemoveAsync($"cart:user:{userId}");
+            await redisService.RemoveAsync($"cart:{model.CartId}");
             return;
         }
 
         var entity = mapper.Map<CartItemEntity>(model);
+        entity.Price = unitPrice;
         await context.CartItems.AddAsync(entity, ct);
         await context.SaveChangesAsync(ct);
 
@@ -45,7 +65,8 @@ public class CartItemService(AppStoreContext  context, IRedisService redisServic
         await redisService.SetAsync($"cartitem:{item.Id}", item, TimeSpan.FromMinutes(10));
         await redisService.RemoveAsync("cartitems:all");
         await redisService.RemoveByPrefixAsync("cartitems:all:");
-        await redisService.RemoveByPrefixAsync($"cartitems:all:{userId}");
+        await redisService.RemoveAsync($"cart:user:{userId}");
+        await redisService.RemoveAsync($"cart:{model.CartId}");
     }
 
     public async Task UpdateCartItem(Guid id, CartItemAddUpdateModel model, CancellationToken ct)

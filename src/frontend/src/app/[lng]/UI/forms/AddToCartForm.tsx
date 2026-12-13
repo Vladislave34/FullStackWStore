@@ -21,6 +21,7 @@ const AddToCartForm = ({
 }) => {
     const { t } = useT("filter");
     const [addToCart] = cartItemApi.useAddToCartMutation();
+    const [addCart] = cartApi.useAddCartMutation();
     const { data: hasCart } = cartApi.useHasCartQuery();
     const { data: cart } = cartApi.useGetCartByUserQuery(undefined, { skip: !hasCart });
 
@@ -32,17 +33,19 @@ const AddToCartForm = ({
     };
 
     const handleSubmit = async (values: IAddCartItemModel) => {
+        let cartId = cart?.id;
+        if (!cartId) {
+            cartId = await addCart().unwrap();
+        }
+
         const val: IAddCartItemModel = {
-            cartId: values.cartId ?? '',
+            cartId,
             productVariantId: values.productVariantId,
             quantity: values.quantity,
-            price: price * values.quantity,
+            price,
         };
 
-        if (hasCart && cart) {
-            val.cartId = cart.id;
-            await addToCart(val).unwrap();
-        }
+        await addToCart(val).unwrap();
         closeModal();
     };
 

@@ -137,7 +137,8 @@ try
 {
     var connectionString = builder.Configuration.GetConnectionString("ElasticSearch");
     var settings = new ConnectionSettings(new Uri(connectionString))
-        .DefaultIndex("products");
+        .DefaultIndex("products")
+        .EnableApiVersioningHeader();
     var elasticClient = new ElasticClient(settings);
 
     builder.Services.AddSingleton<IElasticClient>(elasticClient);
@@ -185,26 +186,16 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IStatisticService, StatisticService>();
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
-builder.Services.AddValidatorsFromAssemblyContaining<Program>(
-    filter: result => result.ValidatorType != typeof(ColorValidator));
-builder.Services.AddValidatorsFromAssemblyContaining<Program>(
-    filter: result => result.ValidatorType != typeof(CategoryValidator));
-builder.Services.AddValidatorsFromAssemblyContaining<AddressValidator>();
-builder.Services.AddValidatorsFromAssemblyContaining<CartItemValidator>();
-builder.Services.AddValidatorsFromAssemblyContaining<FeedbackValidator>();
-builder.Services.AddValidatorsFromAssemblyContaining<OrderValidator>();
-builder.Services.AddValidatorsFromAssemblyContaining<PaymentValidator>();
-builder.Services.AddValidatorsFromAssemblyContaining<Program>(
-    filter: result => result.ValidatorType != typeof(ProductValidator));
-builder.Services.AddValidatorsFromAssemblyContaining<ProductVariantValidator>();
-builder.Services.AddValidatorsFromAssemblyContaining<Program>(
-    filter: result => result.ValidatorType != typeof(SizeValidator));
-builder.Services.AddValidatorsFromAssemblyContaining<Program>(
-    filter: result => result.ValidatorType != typeof(StoreValidator));
-builder.Services.AddValidatorsFromAssemblyContaining<LoginValidator>();
-builder.Services.AddValidatorsFromAssemblyContaining<RegisterValidator>();
-builder.Services.AddValidatorsFromAssemblyContaining<EditProfileValidator>();
-builder.Services.AddValidatorsFromAssemblyContaining<ResetPasswordValidator>();
+var excludedValidators = new HashSet<Type>
+{
+    typeof(ColorValidator),
+    typeof(CategoryValidator),
+    typeof(ProductValidator),
+    typeof(SizeValidator),
+    typeof(StoreValidator),
+};
+builder.Services.AddValidatorsFromAssemblyContaining<OrderValidator>(
+    filter: result => !excludedValidators.Contains(result.ValidatorType));
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.SuppressModelStateInvalidFilter = true;

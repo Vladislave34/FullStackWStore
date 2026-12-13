@@ -28,6 +28,7 @@ const FilterBar = ({ lng }: { lng: string }) => {
     const colorId = searchParams.get("colorId");
     const sizeId = searchParams.get("sizeId");
     const hasSale = searchParams.get("hasSale") === "true";
+    const query = searchParams.get("query");
 
     const selectedCategoryName = useMemo(
         () => cats?.find((c) => String(c.id) === categoryId)?.name ?? null,
@@ -46,7 +47,7 @@ const FilterBar = ({ lng }: { lng: string }) => {
         [sizes, sizeId]
     );
 
-    const activeCount = [categoryId, genderId, colorId, sizeId, hasSale ? "sale" : null].filter(Boolean).length;
+    const activeCount = [categoryId, genderId, colorId, sizeId, hasSale ? "sale" : null, query].filter(Boolean).length;
 
     const categories = cats?.map((c) => c.name) ?? [];
     const gendersList = genders?.map((g) => g.name) ?? [];

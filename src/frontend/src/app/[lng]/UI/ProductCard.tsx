@@ -19,10 +19,10 @@ const ProductCard = ({ product, lng }: { product: IProductModel; lng: string }) 
         return saled[0].sale.toString() ?? "0";
     }, [product.variants]);
 
-    if (!mainVariant || !mainImage) return null;
+    if (!mainVariant) return null;
 
     const discountedPrice = Math.round(
-        mainVariant.price - mainVariant.price * (mainVariant.sale / 100)
+        mainVariant.price - mainVariant.price * ((mainVariant.sale ?? 0) / 100)
     );
     const displayName = lng === "en" ? product.name : (product.nameUk || product.name);
 
@@ -43,14 +43,20 @@ const ProductCard = ({ product, lng }: { product: IProductModel; lng: string }) 
             className="w-full rounded-2xl border border-[var(--border)] overflow-hidden relative cursor-pointer flex flex-col group hover:shadow-md active:scale-[0.99] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-mid)]"
         >
             <div className="relative w-full aspect-[4/5] sm:h-64 overflow-hidden bg-[var(--accent-soft)]">
-                <Image
-                    src={mainImage}
-                    width={600}
-                    height={750}
-                    alt={displayName ?? ""}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    unoptimized
-                />
+                {mainImage ? (
+                    <Image
+                        src={mainImage}
+                        width={600}
+                        height={750}
+                        alt={displayName ?? ""}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        unoptimized
+                    />
+                ) : (
+                    <div className="w-full h-full flex items-center justify-center text-xs text-[var(--muted)]">
+                        No image
+                    </div>
+                )}
             </div>
 
             <div className="flex flex-col justify-between flex-1 p-4 gap-2">

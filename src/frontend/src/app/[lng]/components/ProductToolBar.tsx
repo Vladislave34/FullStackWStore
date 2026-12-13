@@ -7,20 +7,38 @@ import Modal from "@/app/[lng]/UI/Modal";
 import CreateProductForm from "@/app/[lng]/UI/forms/CreateProductForm";
 import { categoryApi } from "@/services/categoryService";
 import { useAppDispatch } from "@/hooks/redux";
-import { setCategoryForSearch } from "@/store/reducers/searchSlice";
+import { clearData, setCategoryForSearch } from "@/store/reducers/searchSlice";
 import { useT } from "next-i18next/client";
+import { useSearchParams } from "next/navigation";
+import { useSetParams } from "../../../../util/setParams";
 
 export default function ProductsToolbar({ lng }: { lng: string }) {
     const dispatch = useAppDispatch();
+    const searchParams = useSearchParams();
+    const setParams = useSetParams();
     const [category, setCategory] = useState<string | null>(null);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const { data } = categoryApi.useFetchAllCategoriesQuery(lng);
     const { t } = useT('store_products');
     const categories = data?.map((c) => c.name) ?? [];
 
+    const handleCategoryChange = (val: string | null) => {
+        setCategory(val);
+        const currentPage = searchParams.get("page");
+        if (currentPage && currentPage !== "1") {
+            setParams({ page: "1" });
+        }
+    };
+
     useEffect(() => {
         dispatch(setCategoryForSearch(data?.find((x) => x.name === category)));
     }, [category, data, dispatch]);
+
+    useEffect(() => {
+        return () => {
+            dispatch(clearData());
+        };
+    }, [dispatch]);
 
     return (
         <>
@@ -33,7 +51,7 @@ export default function ProductsToolbar({ lng }: { lng: string }) {
                         name="category"
                         options={categories}
                         value={category}
-                        onChange={setCategory}
+                        onChange={handleCategoryChange}
                     />
                 </div>
 

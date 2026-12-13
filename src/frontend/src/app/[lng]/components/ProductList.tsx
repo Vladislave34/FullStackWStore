@@ -17,7 +17,7 @@ const ProductList = ({ locale }: { locale: string }) => {
     const category = useAppSelector((x) => x.searchSlice.category);
     const query = useAppSelector((x) => x.searchSlice.query);
     const searchParams = useSearchParams();
-    const currentPage = Number(searchParams.get("page")) || 1;
+    const currentPage = Math.max(1, Number(searchParams.get("page")) || 1);
     const { t } = useT("profile");
 
     const { data, isLoading } = productApi.useGetProductsByStoreIdQuery(
@@ -34,7 +34,7 @@ const ProductList = ({ locale }: { locale: string }) => {
 
     useEffect(() => {
         if (data) {
-            dispatch(setCountForStore(data.data.length));
+            dispatch(setCountForStore(data.totalCount));
         }
     }, [data, dispatch]);
 

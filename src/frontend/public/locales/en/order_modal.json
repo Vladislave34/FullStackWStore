@@ -6,5 +6,7 @@
   "paymentMethod": "Payment method",
   "noSavedCards": "No saved cards",
   "placingOrder": "Placing order...",
-  "confirmOrder": "Confirm order"
+  "confirmOrder": "Confirm order",
+  "orderError": "Failed to place the order. Please try again.",
+  "noSelectedItems": "Select at least one item in your cart to place an order."
 }

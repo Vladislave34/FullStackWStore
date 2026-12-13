@@ -2,6 +2,9 @@ import {createApi, fetchBaseQuery} from "@reduxjs/toolkit/query/react";
 
 import IAddOrderModel from "@/models/order/IAddOrderModel";
 import Order from "@/models/order/IOrderModel";
+import { cartItemApi } from "@/services/cartItemService";
+import { cartApi } from "@/services/cartService";
+import { clearOrderState } from "@/store/reducers/cartItemSlice";
 
 export const orderApi = createApi({
     reducerPath: "orderApi",
@@ -23,6 +26,16 @@ export const orderApi = createApi({
                 body: model,
             }),
             invalidatesTags: ["Order"],
+            async onQueryStarted(_, { dispatch, queryFulfilled }) {
+                try {
+                    await queryFulfilled;
+                    dispatch(clearOrderState());
+                    dispatch(cartItemApi.util.invalidateTags(["CartItem"]));
+                    dispatch(cartApi.util.invalidateTags(["Cart"]));
+                } catch {
+                    // Handled by caller
+                }
+            },
         }),
         getMyOrders: builder.query<Order[], void>({
             query: ()=>({

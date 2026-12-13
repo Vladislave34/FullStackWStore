@@ -1,29 +1,34 @@
 'use client'
 
 import Link from "next/link";
-import { ReactNode } from "react";
+import { ReactNode, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-
-const GENDER_IDS: Record<"women" | "men", string> = {
-    women: "01a2666f-9156-7c7d-8963-b32ea1d3cd0e",
-    men: "01a2666f-9149-748d-9871-6c785aa3d03b",
-};
+import { genderApi } from "@/services/genderService";
 
 const NavLink = ({
-                     lng,
-                     children,
-                     choice,
-                     gender,
-                 }: {
+    lng,
+    children,
+    choice,
+    gender,
+}: {
     lng: string;
     children: ReactNode;
     choice: "genderId" | "hasSale";
     gender?: "women" | "men";
 }) => {
     const searchParams = useSearchParams();
+    const { data: genders } = genderApi.useGetAllGendersQuery("en", {
+        skip: choice !== "genderId",
+    });
 
     const hasSale = searchParams.get("hasSale") === "true" ? true : null;
     const currentGenderId = searchParams.get("genderId");
+
+    const resolvedGenderId = useMemo(() => {
+        if (choice !== "genderId" || !gender || !genders) return "";
+        const found = genders.find((g) => g.name.toLowerCase() === gender.toLowerCase());
+        return found?.id ? String(found.id) : "";
+    }, [choice, gender, genders]);
 
     let href: string;
     let isActive: boolean | null;
@@ -32,9 +37,10 @@ const NavLink = ({
         href = `/${lng}/products/all?hasSale=true&page=1`;
         isActive = hasSale;
     } else {
-        const genderId = gender ? GENDER_IDS[gender] : "";
-        href = `/${lng}/products/all?genderId=${genderId}&page=1`;
-        isActive = currentGenderId === genderId;
+        href = resolvedGenderId
+            ? `/${lng}/products/all?genderId=${resolvedGenderId}&page=1`
+            : `/${lng}/products/all?page=1`;
+        isActive = Boolean(resolvedGenderId) && currentGenderId === resolvedGenderId;
     }
 
     return (

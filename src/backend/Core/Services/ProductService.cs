@@ -25,10 +25,10 @@ public class ProductService(
                 .ThenInclude(f => f.User)
             .Include(x => x.Feedbacks.Where(f => !f.IsDeleted))
                 .ThenInclude(f => f.Images.Where(i => !i.IsDeleted))
-            .Include(x => x.Variants).ThenInclude(v => v.Color)
-            .Include(x => x.Variants).ThenInclude(v => v.Size)
-            .Include(x => x.Variants).ThenInclude(v => v.Sale)
-            .Include(x => x.Variants).ThenInclude(v => v.Image.Where(i => !i.IsDeleted));
+            .Include(x => x.Variants.Where(v => !v.IsDeleted)).ThenInclude(v => v.Color)
+            .Include(x => x.Variants.Where(v => !v.IsDeleted)).ThenInclude(v => v.Size)
+            .Include(x => x.Variants.Where(v => !v.IsDeleted)).ThenInclude(v => v.Sale)
+            .Include(x => x.Variants.Where(v => !v.IsDeleted)).ThenInclude(v => v.Image.Where(i => !i.IsDeleted));
 
     
     private async Task<HashSet<Guid>?> GetFavouriteIdsAsync()
@@ -87,12 +87,15 @@ public class ProductService(
         await redisService.SetAsync($"product:{productEn.Id}:uk", productUk, TimeSpan.FromMinutes(10));
         await redisService.RemoveByPrefixAsync("products:all:");
         await redisService.RemoveByPrefixAsync($"products:store:{entity.StoreId}:");
+        await redisService.RemoveByPrefixAsync("products:category:");
     }
 
     public async Task UpdateProduct(Guid id, ProductAddUpdateModel model,  CancellationToken ct)
     {
         var userId = await authService.GetUserIdAsync();
-        var entity = await context.Products.FindAsync(id, ct)
+        var entity = await context.Products
+            .Include(x => x.Store)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct)
             ?? throw new Exception("Product not found");
         if(entity.Store.OwnerId != userId) throw new Exception("This product is not owned by the user");
         var validator = new ProductValidator(context, authService, excludeId: entity.Id);
@@ -117,6 +120,7 @@ public class ProductService(
         await redisService.SetAsync($"product:{id}:uk", productUk, TimeSpan.FromMinutes(10));
         await redisService.RemoveByPrefixAsync("products:all:");
         await redisService.RemoveByPrefixAsync($"products:store:{entity.StoreId}:");
+        await redisService.RemoveByPrefixAsync("products:category:");
     }
 
     public async Task RemoveProduct(Guid id,  CancellationToken ct)
@@ -158,6 +162,8 @@ public class ProductService(
 
     public async Task<PageResult<ProductItemModel>> GetAllProducts(string lang, CancellationToken ct, int pageNumber = 1, int pageSize = 10)
     {
+        pageNumber = Math.Max(1, pageNumber);
+        pageSize = Math.Clamp(pageSize, 1, 100);
         string key = $"products:all:{lang}:{pageNumber}:{pageSize}";
         var cached = await redisService.GetAsync<PageResult<ProductItemModel>>(key);
 
@@ -201,7 +207,19 @@ public class ProductService(
         Guid? categoryId, Guid? genderId, Guid? colorId, Guid? sizeId, CancellationToken ct,
          int pageNumber = 1, int pageSize = 10)
     {
-        string key = $"products:category:{categoryId}:gender:{genderId}:color:{colorId}:size:{sizeId}:query:{query}:{lang}:{pageNumber}:{pageSize}";
+        return await GetAllProducts(lang, query, categoryId, genderId, null, colorId, sizeId, ct, pageNumber, pageSize);
+    }
+
+    public async Task<PageResult<ProductItemModel>> GetAllProducts(string lang, string? query, Guid? categoryId,
+        Guid? genderId, bool? hasSale, Guid? colorId, Guid? sizeId, CancellationToken ct,
+        int pageNumber = 1, int pageSize = 10)
+    {
+        pageNumber = Math.Max(1, pageNumber);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var normalizedQuery = string.IsNullOrWhiteSpace(query) ? null : query.Trim();
+        var normalizedCacheQuery = normalizedQuery?.ToLowerInvariant();
+
+        string key = $"products:category:{categoryId}:gender:{genderId}:color:{colorId}:size:{sizeId}:hasSale:{hasSale}:query:{normalizedCacheQuery}:{lang}:{pageNumber}:{pageSize}";
         var cached = await redisService.GetAsync<PageResult<ProductItemModel>>(key);
         var favouriteIds = await GetFavouriteIdsAsync();
 
@@ -211,7 +229,8 @@ public class ProductService(
             return cached;
         }
 
-        var (ids, totalCount) = await searchService.SearchAsync(query, lang, categoryId, genderId, colorId, sizeId,  pageNumber, pageSize);
+        var (ids, totalCount) =
+            await searchService.SearchAsync(normalizedQuery, lang, categoryId, genderId, colorId, sizeId, pageNumber, pageSize, hasSale);
 
         var entities = await ProductWithIncludes()
             .Where(x => ids.Contains(x.Id) && !x.IsDeleted)
@@ -235,67 +254,6 @@ public class ProductService(
             CurrentPage = pageNumber,
             PageSize = pageSize
         };
-
-        await redisService.SetAsync(key, result, TimeSpan.FromMinutes(10));
-        ApplyFavourites(result.Data, favouriteIds);
-        return result;
-    }
-
-    public async Task<PageResult<ProductItemModel>> GetAllProducts(string lang, string? query, Guid? categoryId,
-        Guid? genderId, bool? hasSale, Guid? colorId, Guid? sizeId, CancellationToken ct,
-        int pageNumber = 1, int pageSize = 10)
-    {
-        string key = $"products:category:{categoryId}:gender:{genderId}:color:{colorId}:size:{sizeId}:hasSale:{hasSale}:query:{query}:{lang}:{pageNumber}:{pageSize}";
-        var cached = await redisService.GetAsync<PageResult<ProductItemModel>>(key);
-        var favouriteIds = await GetFavouriteIdsAsync();
-
-        if (cached != null)
-        {
-            ApplyFavourites(cached.Data, favouriteIds);
-            return cached;
-        }
-
-        var (ids, totalCount) =
-            await searchService.SearchAsync(query, lang, categoryId, genderId, colorId, sizeId, pageNumber, pageSize);
-
-        var entities = await ProductWithIncludes()
-            .Where(x => ids.Contains(x.Id) && !x.IsDeleted)
-            .AsNoTracking()
-            .ToListAsync(ct);
-
-        var mapped = mapper.Map<List<ProductItemModel>>(entities);
-
-        var ordered = ids
-            .Select(id => mapped.FirstOrDefault(e => e.Id == id))
-            .Where(e => e != null)
-            .Select(e => e!)
-            .ToList();
-
-        var localized = ordered.Select(p => Localize(p, lang)).ToList();
-        var result = new PageResult<ProductItemModel>();
-        if (hasSale == true)
-        {
-            var data = localized.Where(x => x.Variants.Any(v => v.Sale != null));
-            
-            result = new PageResult<ProductItemModel>
-            {
-                Data = data.ToList(),
-                TotalCount = data.Count(),
-                CurrentPage = pageNumber,
-                PageSize = pageSize
-            };
-        }
-        else
-        {
-            result = new PageResult<ProductItemModel>
-            {
-                Data = localized,
-                TotalCount = totalCount,
-                CurrentPage = pageNumber,
-                PageSize = pageSize
-            };
-        }
-        
 
         await redisService.SetAsync(key, result, TimeSpan.FromMinutes(10));
         ApplyFavourites(result.Data, favouriteIds);
@@ -332,6 +290,8 @@ public class ProductService(
     public async Task<PageResult<ProductItemModel>> GetProductsByStoreId(Guid storeId, string lang,  CancellationToken ct,
         int pageNumber = 1, int pageSize = 10)
     {
+        pageNumber = Math.Max(1, pageNumber);
+        pageSize = Math.Clamp(pageSize, 1, 100);
         string key = $"products:store:{storeId}:{lang}:{pageNumber}:{pageSize}";
         var cached = await redisService.GetAsync<PageResult<ProductItemModel>>(key);
         var favouriteIds = await GetFavouriteIdsAsync();
@@ -372,6 +332,8 @@ public class ProductService(
     public async Task<PageResult<ProductItemModel>> GetProductsByStoreId(Guid storeId, string lang, Guid categoryId, CancellationToken ct,
         int pageNumber = 1, int pageSize = 10)
     {
+        pageNumber = Math.Max(1, pageNumber);
+        pageSize = Math.Clamp(pageSize, 1, 100);
         string key = $"products:store:{storeId}:category:{categoryId}:{lang}:{pageNumber}:{pageSize}";
         var cached = await redisService.GetAsync<PageResult<ProductItemModel>>(key);
         var favouriteIds = await GetFavouriteIdsAsync();
@@ -412,7 +374,10 @@ public class ProductService(
     public async Task<PageResult<ProductItemModel>> GetProductsByStoreId(Guid storeId, string lang, Guid? categoryId, string searchQuery, CancellationToken ct,
         int pageNumber = 1, int pageSize = 10)
     {
-        string key = $"products:store:{storeId}:category:{categoryId}:query:{searchQuery}:{lang}:{pageNumber}:{pageSize}";
+        pageNumber = Math.Max(1, pageNumber);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var normalizedQuery = searchQuery.Trim();
+        string key = $"products:store:{storeId}:category:{categoryId}:query:{normalizedQuery.ToLowerInvariant()}:{lang}:{pageNumber}:{pageSize}";
         var cached = await redisService.GetAsync<PageResult<ProductItemModel>>(key);
         var favouriteIds = await GetFavouriteIdsAsync();
 
@@ -422,7 +387,7 @@ public class ProductService(
             return cached;
         }
 
-        var (ids, totalCount) = await searchService.SearchAsync(searchQuery, lang, storeId, categoryId, pageNumber, pageSize);
+        var (ids, totalCount) = await searchService.SearchAsync(normalizedQuery, lang, storeId, categoryId, pageNumber, pageSize);
 
         var entities = await ProductWithIncludes()
             .Where(x => ids.Contains(x.Id) && !x.IsDeleted)

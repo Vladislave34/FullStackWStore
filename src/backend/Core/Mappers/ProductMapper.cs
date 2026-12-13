@@ -25,17 +25,18 @@ public class ProductMapper  : Profile
             .ForMember(x => x.Feedbacks,
                 opt => opt.MapFrom(src => src.Feedbacks
                     .Where(f => !f.IsDeleted)
-                    .OrderByDescending(f => f.CreatedAt)));
-        CreateMap<ProductVariantEntity, ProductVariantItemModel>()
-            .ForMember(x=>x.ProductName, opt => opt.MapFrom(src => src.Product.Name))
-            .ForMember(x=>x.ProductNameUk, opt => opt.MapFrom(src => src.Product.NameUk))
-            .ForMember(x => x.ColorName, opt => opt.MapFrom(src => src.Color.Name))
-            .ForMember(x => x.ColorNameUk, opt => opt.MapFrom(src => src.Color.NameUk))
-            .ForMember(x => x.SizeName, opt => opt.MapFrom(src => src.Size.Name))
-            .ForMember(dest => dest.Sale,
-                opt => opt.MapFrom(src => src.Sale.Percent == null ? 0 : src.Sale.Percent));
+                    .OrderByDescending(f => f.CreatedAt)))
+            .ForMember(x => x.Variants,
+                opt => opt.MapFrom(src => src.Variants
+                    .Where(v => !v.IsDeleted)));
         CreateMap<ProductAddUpdateModel, ProductEntity>();
-        CreateMap<ProductEntity, ProductSearchModel>();
-        CreateMap<ProductVariantEntity, ProductVariantSearchModel>();
+        CreateMap<ProductEntity, ProductSearchModel>()
+            .ForMember(x => x.Variants,
+                opt => opt.MapFrom(src => src.Variants.Where(v => !v.IsDeleted)))
+            .ForMember(x => x.HasSale,
+                opt => opt.MapFrom(src => src.Variants.Any(v => !v.IsDeleted && v.SaleId != null)));
+        CreateMap<ProductVariantEntity, ProductVariantSearchModel>()
+            .ForMember(x => x.HasSale,
+                opt => opt.MapFrom(src => src.SaleId != null));
     }
 }

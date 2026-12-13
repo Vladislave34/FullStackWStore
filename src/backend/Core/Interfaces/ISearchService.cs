@@ -19,7 +19,7 @@ public interface ISearchService
     Task<(List<Guid> Ids, int TotalCount)> SearchAsync(
         string? query, string lang, Guid? categoryId, Guid? genderId,
         Guid? colorId, Guid? sizeId,
-        int pageNumber, int pageSize);
+        int pageNumber, int pageSize, bool? hasSale = null);
 
     
 

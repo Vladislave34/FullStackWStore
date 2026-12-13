@@ -11,13 +11,17 @@ export function useSetParams() {
         (updates: Record<string, string | null>) => {
             const params = new URLSearchParams(searchParams.toString());
             Object.entries(updates).forEach(([key, value]) => {
-                if (value === null) {
+                if (value === null || value === '') {
                     params.delete(key);
                 } else {
                     params.set(key, value);
                 }
             });
-            router.push(`${pathname}?${params.toString()}`);
+            if (!('page' in updates)) {
+                params.set('page', '1');
+            }
+            const qs = params.toString();
+            router.push(qs ? `${pathname}?${qs}` : pathname);
         },
         [pathname, router, searchParams]
     );

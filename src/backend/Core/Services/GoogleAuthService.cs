@@ -3,6 +3,8 @@ using System.Text.Json;
 using AutoMapper;
 using Core.Interfaces;
 using Core.Models.User;
+using Domain;
+using Domain.Entities;
 using Domain.Entities.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -14,7 +16,8 @@ public class GoogleAuthService(IJwtTokenService tokenService,
    IMapper mapper,
    IConfiguration configuration,
    IMinioImageService imageService,
-   IEmailSender smtpService
+   IEmailSender smtpService,
+   AppStoreContext context
 ) : IGoogleAuthService
 {
    public async Task<AuthResponseModel> LoginByGoogleAsync(string token, CancellationToken ct)
@@ -63,7 +66,9 @@ public class GoogleAuthService(IJwtTokenService tokenService,
                   displayName: "Google"
                ));
                await userManager.AddToRoleAsync(user, "User");
-               var jwtToken = await tokenService.CreateAuthResponse(existingUser);;
+               await context.Carts.AddAsync(new CartEntity { UserId = user.Id }, ct);
+               await context.SaveChangesAsync(ct);
+               var jwtToken = await tokenService.CreateAuthResponse(user);
                return jwtToken;
             }
             return null;

@@ -13,7 +13,7 @@ const ProductsGrid = ({ lng }: { lng: string }) => {
     const { t } = useT('filter');
 
     const searchParams = useSearchParams();
-    const currentPage = Number(searchParams.get("page")) || 1;
+    const currentPage = Math.max(1, Number(searchParams.get("page")) || 1);
     const hasSale = searchParams.get("hasSale") === "true" ? true : null;
     const query = searchParams.get("query");
     const genderId = searchParams.get("genderId");
@@ -58,7 +58,7 @@ const ProductsGrid = ({ lng }: { lng: string }) => {
         );
     }
 
-    const products = data?.data ?? [];
+    const products = (data?.data ?? []).filter((p) => p.variants && p.variants.length > 0);
 
     if (products.length === 0) {
         return (

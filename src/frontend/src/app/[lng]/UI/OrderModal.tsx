@@ -16,11 +16,16 @@ const OrderModal = ({ isOpen, onClose }: OrderModalProps) => {
     const { t } = useT('order_modal');
     const cartItemIds = useAppSelector((state) => state.cartItemSlice.cartItemIds);
 
-    const { data: addresses, isLoading: addressesLoading } = addressApi.useGetAddressesByUserQuery();
-    const { data: cards, isLoading: cardsLoading } = paymentApi.useGetCardsByUserQuery();
+    const { data: addresses, isLoading: addressesLoading } = addressApi.useGetAddressesByUserQuery(undefined, {
+        skip: !isOpen,
+    });
+    const { data: cards, isLoading: cardsLoading } = paymentApi.useGetCardsByUserQuery(undefined, {
+        skip: !isOpen,
+    });
 
     const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
     const [selectedPaymentId, setSelectedPaymentId] = useState<string | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const [addOrder, { isLoading: isSubmitting }] = orderApi.useAddOrderMutation();
 
@@ -28,9 +33,17 @@ const OrderModal = ({ isOpen, onClose }: OrderModalProps) => {
 
     const canSubmit = !!selectedAddressId && !!selectedPaymentId && cartItemIds.length > 0 && !isSubmitting;
 
-    const handleSubmit = async () => {
-        if (!selectedAddressId || !selectedPaymentId) return;
+    const handleClose = () => {
+        setErrorMessage(null);
+        setSelectedAddressId(null);
+        setSelectedPaymentId(null);
+        onClose();
+    };
 
+    const handleSubmit = async () => {
+        if (!selectedAddressId || !selectedPaymentId || cartItemIds.length === 0) return;
+
+        setErrorMessage(null);
         try {
             await addOrder({
                 cartItemIds,
@@ -38,16 +51,21 @@ const OrderModal = ({ isOpen, onClose }: OrderModalProps) => {
                 paymentId: selectedPaymentId,
             }).unwrap();
 
-            onClose();
-        } catch (err) {
+            handleClose();
+        } catch (err: unknown) {
             console.error(err);
+            const data = (err as { data?: { error?: string; errors?: Record<string, string[]> } })?.data;
+            const firstValidationError = data?.errors
+                ? Object.values(data.errors).flat()[0]
+                : undefined;
+            setErrorMessage(firstValidationError || data?.error || t('orderError'));
         }
     };
 
     return (
         <div
             className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4"
-            onClick={onClose}
+            onClick={handleClose}
         >
             <div
                 className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-xl w-full max-w-md p-4 sm:p-6 max-h-[90dvh] overflow-y-auto"
@@ -59,13 +77,28 @@ const OrderModal = ({ isOpen, onClose }: OrderModalProps) => {
                     </h2>
                     <button
                         type="button"
-                        onClick={onClose}
+                        onClick={handleClose}
                         aria-label="Close"
                         className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--accent-soft)] transition cursor-pointer"
                     >
                         ✕
                     </button>
                 </div>
+
+                {cartItemIds.length === 0 && (
+                    <div className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-sm text-[var(--muted)]">
+                        {t('noSelectedItems')}
+                    </div>
+                )}
+
+                {errorMessage && (
+                    <div
+                        role="alert"
+                        className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-500"
+                    >
+                        {errorMessage}
+                    </div>
+                )}
 
                 {/* Shipping Address */}
                 <div className="mb-5">

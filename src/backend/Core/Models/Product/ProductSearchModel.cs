@@ -10,6 +10,8 @@ public class ProductSearchModel
     public Guid StoreId { get; set; }
     public Guid CategoryId { get; set; }
     public Guid GenderId { get; set; }
+    public bool HasSale { get; set; }
+    public DateTime CreatedAt { get; set; }
     public List<ProductVariantSearchModel> Variants { get; set; } = new();
 }
 
@@ -17,4 +19,5 @@ public class ProductVariantSearchModel
 {
     public Guid ColorId { get; set; }
     public Guid SizeId { get; set; }
+    public bool HasSale { get; set; }
 }

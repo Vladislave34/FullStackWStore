@@ -48,7 +48,9 @@ public class CartService(AppStoreContext  context, IRedisService redisService, I
         var cache = await redisService.GetAsync<CartItemModel>(cacheKey);
         if (cache != null) return cache;
 
-        var entity = await context.Carts.Include(x=>x.Items).FirstOrDefaultAsync(x => x.UserId == userId && !x.IsDeleted, ct);
+        var entity = await context.Carts
+            .Include(x => x.Items.Where(i => !i.IsDeleted))
+            .FirstOrDefaultAsync(x => x.UserId == userId && !x.IsDeleted, ct);
         if (entity == null)
             throw new Exception("Cart not found");
 

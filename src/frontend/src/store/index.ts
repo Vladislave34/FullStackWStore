@@ -1,5 +1,6 @@
 import {combineReducers} from "redux";
-import {configureStore} from "@reduxjs/toolkit";
+import {configureStore, type Middleware} from "@reduxjs/toolkit";
+import {logout} from "@/store/reducers/authSlice";
 
 import {categoryApi} from "@/services/categoryService";
 import {authApi} from "@/services/authService";
@@ -52,11 +53,24 @@ const rootReducer = combineReducers({
     filterSlice,
 });
 
+const resetUserCachesOnLogout: Middleware = (storeApi) => (next) => (action) => {
+    const result = next(action);
+    if (logout.match(action)) {
+        storeApi.dispatch(orderApi.util.resetApiState());
+        storeApi.dispatch(cartItemApi.util.resetApiState());
+        storeApi.dispatch(cartApi.util.resetApiState());
+        storeApi.dispatch(addressApi.util.resetApiState());
+        storeApi.dispatch(paymentApi.util.resetApiState());
+    }
+    return result;
+};
+
 export const setupStore = () => {
     return configureStore({
         reducer: rootReducer,
         middleware: (getDefaultMiddleware) =>
             getDefaultMiddleware().concat(
+                resetUserCachesOnLogout,
                 categoryApi.middleware,
                 authApi.middleware,
                 storeApi.middleware,

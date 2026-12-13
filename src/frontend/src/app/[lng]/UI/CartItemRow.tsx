@@ -36,7 +36,7 @@ const CartItemRow = ({ cartItem, lng }: { cartItem: ICartitemDetailModel; lng: s
 
             <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--border)]">
                 <span style={{ color: "var(--price)" }} className="text-base font-semibold tabular-nums">
-                    {cartItem.price} ₴
+                    {cartItem.price * cartItem.quantity} ₴
                 </span>
                 <CheckBox id={cartItem.id} />
             </div>

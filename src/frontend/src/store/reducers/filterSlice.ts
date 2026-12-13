@@ -20,7 +20,7 @@ const initialState : initialStateProps = {
 }
 
 const filterSlice = createSlice({
-    name: "search",
+    name: "filter",
     initialState,
     reducers: {
         setCategory: (state, action: PayloadAction<ICategory  | undefined>) => {

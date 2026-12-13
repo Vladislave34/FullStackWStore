@@ -1,13 +1,23 @@
 'use client'
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { cartItemApi } from "@/services/cartItemService";
 import CartItemRow from "@/app/[lng]/UI/CartItemRow";
 import { useT } from "next-i18next/client";
+import { useAppDispatch } from "@/hooks/redux";
+import { syncCartItemIds } from "@/store/reducers/cartItemSlice";
 
 const CartItemList = ({ lng }: { lng: string }) => {
     const { data, isLoading } = cartItemApi.useGetCartItemsByUserQuery();
+    const dispatch = useAppDispatch();
     const { t } = useT("profile");
+
+    useEffect(() => {
+        if (data) {
+            dispatch(syncCartItemIds(data.map((item) => item.id)));
+        }
+    }, [data, dispatch]);
 
     if (isLoading) {
         return (
