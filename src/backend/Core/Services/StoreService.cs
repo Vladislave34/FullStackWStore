@@ -39,7 +39,7 @@ public class StoreService(AppStoreContext context,
         
 
         
-        if (model.Images.Any())
+        if (model.Images is { Count: > 0 })
         {
             await storeImageService.AddAllImages(entity.Id, model.Images.Select(f => new StoreImageAddUpdateModel { file = f }).ToList(), ct);
         }
@@ -57,15 +57,18 @@ public class StoreService(AppStoreContext context,
 
     public async Task UpdateStore(Guid id, StoreAddUpdateModel model, CancellationToken ct)
     {
-        var entity = await context.Stores.FindAsync(id, ct);
+        var entity = await context.Stores.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
 
         if (entity == null)
             throw new Exception("Store not found");
 
         mapper.Map(model, entity);
         entity.UpdatedAt = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Utc);
-        var images = model.Images.Select(f => new StoreImageAddUpdateModel { file = f }).ToList(); 
-        await storeImageService.UpdateAllImages(id, images, ct);
+        if (model.Images is { Count: > 0 })
+        {
+            var images = model.Images.Select(f => new StoreImageAddUpdateModel { file = f }).ToList();
+            await storeImageService.UpdateAllImages(id, images, ct);
+        }
 
         await context.SaveChangesAsync(ct);
 

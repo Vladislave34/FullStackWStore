@@ -14,10 +14,8 @@ public class CategoryService(AppStoreContext context, IMapper mapper, IMinioImag
 {
     public async Task AddCategory(CategoryAddUpdateModel model, CancellationToken ct)
     {
-        var validator = new CategoryValidator(context);
-        await validator.ValidateAndThrowAsync(model, ct);
         var entity = mapper.Map<CategoryEntity>(model);
-        entity.image = await imageService.UploadImageAsync(model.Image, ct);
+        entity.image = await imageService.UploadImageAsync(model.Image!, ct);
         await context.Categories.AddAsync(entity, ct);
         await context.SaveChangesAsync(ct);
 
@@ -30,12 +28,12 @@ public class CategoryService(AppStoreContext context, IMapper mapper, IMinioImag
 
     public async Task UpdateCategory(Guid id, CategoryAddUpdateModel model, CancellationToken ct)
     {
-        var entity = await context.Categories.FindAsync(id);
-        var validator = new CategoryValidator(context, excludeId: entity.Id);
-        await validator.ValidateAndThrowAsync(model, ct);
-        
+        var entity = await context.Categories.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct)
+                     ?? throw new Exception("Category not found");
+
         mapper.Map(model, entity);
-        entity.image = await imageService.UpdateImageAsync(entity.image, model.Image, ct);
+        if (model.Image != null)
+            entity.image = await imageService.UpdateImageAsync(entity.image, model.Image, ct);
         entity.UpdatedAt = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Utc);
         await context.SaveChangesAsync(ct);
 

@@ -5,7 +5,7 @@ namespace Core.Interfaces;
 public interface IColorService
 {
     Task AddColor(ColorAddUpdateModel model, CancellationToken ct);
-    Task UpdateColor(ColorAddUpdateModel model, CancellationToken ct);
+    Task UpdateColor(Guid id, ColorAddUpdateModel model, CancellationToken ct);
     Task RemoveColor(Guid id, CancellationToken ct);
     Task RemoveAllColors(CancellationToken ct);
     

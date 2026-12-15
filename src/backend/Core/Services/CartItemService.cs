@@ -71,18 +71,31 @@ public class CartItemService(AppStoreContext  context, IRedisService redisServic
 
     public async Task UpdateCartItem(Guid id, CartItemAddUpdateModel model, CancellationToken ct)
     {
-        var entity = await context.CartItems.FirstOrDefaultAsync(x=>x.Id == id && !x.IsDeleted, ct );
-        
+        var userId = await authService.GetUserIdAsync();
+        var entity = await context.CartItems
+            .Include(x => x.Cart)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted && x.Cart.UserId == userId, ct);
+
         if (entity == null)
         {
             throw new Exception("Item not found");
         }
+
+        var variant = await context.ProductVariants
+            .Include(v => v.Sale)
+            .Include(v => v.Product)
+            .FirstOrDefaultAsync(v => v.Id == model.ProductVariantId && !v.IsDeleted && !v.Product.IsDeleted, ct)
+            ?? throw new Exception("Product variant not found");
+
         mapper.Map(model, entity);
+        entity.Price = CalculateUnitPrice(variant);
         await context.SaveChangesAsync(ct);
         var item = mapper.Map<CartItemItemModel>(entity);
-        await redisService.SetAsync($"cartitem:{item.Id}",  item, TimeSpan.FromMinutes(10));
+        await redisService.SetAsync($"cartitem:{item.Id}", item, TimeSpan.FromMinutes(10));
         await redisService.RemoveAsync("cartitems:all");
         await redisService.RemoveByPrefixAsync("cartitems:all:");
+        await redisService.RemoveAsync($"cart:user:{userId}");
+        await redisService.RemoveAsync($"cart:{entity.CartId}");
     }
 
     public async Task RemoveCartItem(Guid id, CancellationToken ct)
@@ -157,7 +170,7 @@ public class CartItemService(AppStoreContext  context, IRedisService redisServic
         if (cache != null) return cache;
         var entities = await context.CartItems
             .Where(x=>x.Cart.UserId == userId && !x.IsDeleted)
-            .Include(x=>x.ProductVariant)
+            .Include(x=>x.ProductVariant).Where(x=>!x.IsDeleted)
             .Include(x=>x.ProductVariant.Color)
             .Include(x=>x.ProductVariant.Size)
             .Include(x=>x.ProductVariant.Sale)

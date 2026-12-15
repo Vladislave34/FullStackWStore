@@ -28,9 +28,8 @@ public class SizeService(AppStoreContext context, IMapper mapper, IRedisService 
 
     public async Task UpdateSize(Guid id, SizeAddUpdateModel model, CancellationToken ct)
     {
-        var entity = await context.Sizes.FindAsync(id, ct);
-        if (entity == null)
-            return;
+        var entity = await context.Sizes.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct)
+                     ?? throw new Exception("Size not found");
 
         mapper.Map(model, entity);
         entity.UpdatedAt = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Utc);

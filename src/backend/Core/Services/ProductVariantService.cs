@@ -40,7 +40,7 @@ public class ProductVariantService(
         await context.SaveChangesAsync(ct);
         await ReindexProductAsync(entity.ProductId, ct);
 
-        if (model.Images.Any())
+        if (model.Images is { Count: > 0 })
         {
             await productImageService.AddAllImages(entity.Id,
                 model.Images.Select(f => new ProductVariantImageAddModel() { file = f }).ToList(), ct);
@@ -68,8 +68,11 @@ public class ProductVariantService(
             throw new Exception("ProductVariant not found");
 
         mapper.Map(model, entity);
-        await productImageService.UpdateAllImages(entity.Id,
-            model.Images.Select(f => new ProductVariantImageAddModel() { file = f }).ToList(), ct);
+        if (model.Images is { Count: > 0 })
+        {
+            await productImageService.UpdateAllImages(entity.Id,
+                model.Images.Select(f => new ProductVariantImageAddModel() { file = f }).ToList(), ct);
+        }
 
         await context.SaveChangesAsync(ct);
         await ReindexProductAsync(entity.ProductId, ct);

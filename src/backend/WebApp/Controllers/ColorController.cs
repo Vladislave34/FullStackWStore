@@ -34,10 +34,10 @@ public class ColorController(IColorService colorService) : ControllerBase
         return Ok();
     }
 
-    [HttpPut]
-    public async Task<IActionResult> UpdateColor(ColorAddUpdateModel model, CancellationToken ct)
+    [HttpPut("{id}")]
+    public async Task<IActionResult> UpdateColor(Guid id, ColorAddUpdateModel model, CancellationToken ct)
     {
-        await colorService.UpdateColor(model, ct);
+        await colorService.UpdateColor(id, model, ct);
         return Ok();
     }
 

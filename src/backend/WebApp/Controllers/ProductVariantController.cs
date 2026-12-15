@@ -33,7 +33,7 @@ public class ProductVariantController(IProductVariantServices productVariantServ
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateProductVariant(Guid id, ProductVariantAddUpdateModel model, CancellationToken ct)
+    public async Task<IActionResult> UpdateProductVariant(Guid id, [FromForm] ProductVariantAddUpdateModel model, CancellationToken ct)
     {
         await productVariantServices.UpdateProductVariant(id, model, ct);
         return Ok();

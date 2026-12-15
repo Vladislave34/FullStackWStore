@@ -7,5 +7,5 @@ public sealed record StoreAddUpdateModel
 {
     public string Name { get; init; } = null!;
     public string Description { get; init; } = null!;
-    public List<IFormFile> Images { get; init; } = new List<IFormFile>();
+    public List<IFormFile>? Images { get; init; } = new List<IFormFile>();
 }

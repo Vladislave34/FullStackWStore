@@ -45,9 +45,11 @@ public class PaymentService(IAuthService authService, AppStoreContext context, I
 
     public async Task UpdateCard(Guid id, PaymentAddUpdateModel model, CancellationToken ct)
     {
-        if(model == null) return;
+        if (model == null) return;
         Guid userId = await authService.GetUserIdAsync();
-        var entity = await context.Payments.FirstOrDefaultAsync(x=>x.Id == id && !x.IsDeleted, ct);
+        var entity = await context.Payments.FirstOrDefaultAsync(
+                         x => x.Id == id && x.UserId == userId && !x.IsDeleted, ct)
+                     ?? throw new Exception("Payment card not found");
         mapper.Map(model, entity);
         await context.SaveChangesAsync(ct);
         await redisService.RemoveAsync($"{key1}:{userId}");

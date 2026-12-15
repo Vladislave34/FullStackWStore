@@ -40,9 +40,11 @@ public class AddressService(IAuthService authService, AppStoreContext context, I
 
     public async Task UpdateAdrress(Guid id, AddressAddUpdateModel model, CancellationToken ct)
     {
-        if(model == null) return;
+        if (model == null) return;
         Guid userId = await authService.GetUserIdAsync();
-        var entity = await context.Adrresses.FirstOrDefaultAsync(x=>x.Id == id && !x.IsDeleted, ct);
+        var entity = await context.Adrresses.FirstOrDefaultAsync(
+                         x => x.Id == id && x.UserId == userId && !x.IsDeleted, ct)
+                     ?? throw new Exception("Address not found");
         mapper.Map(model, entity);
         await context.SaveChangesAsync(ct);
         await redisService.RemoveAsync($"{key1}:{userId}");

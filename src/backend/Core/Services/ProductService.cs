@@ -64,8 +64,6 @@ public class ProductService(
 
     public async Task AddProduct(ProductAddUpdateModel model, CancellationToken ct)
     {
-        var validator = new ProductValidator(context, authService);
-        await validator.ValidateAndThrowAsync(model, ct);
         var entity = mapper.Map<ProductEntity>(model);
         await context.Products.AddAsync(entity, ct);
         await context.SaveChangesAsync(ct);
@@ -97,9 +95,9 @@ public class ProductService(
             .Include(x => x.Store)
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct)
             ?? throw new Exception("Product not found");
-        if(entity.Store.OwnerId != userId) throw new Exception("This product is not owned by the user");
-        var validator = new ProductValidator(context, authService, excludeId: entity.Id);
-        await validator.ValidateAndThrowAsync(model,  ct);
+        var isAdmin = await ValidationHelpers.IsAdminAsync(context, userId, ct);
+        if (entity.Store.OwnerId != userId && !isAdmin)
+            throw new Exception("This product is not owned by the user");
         mapper.Map(model, entity);
         entity.UpdatedAt = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Utc);
         await context.SaveChangesAsync(ct);

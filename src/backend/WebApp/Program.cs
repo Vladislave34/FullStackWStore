@@ -48,7 +48,11 @@ catch (Exception ex)
 }
 
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
+builder.Services.AddControllers(options =>
+{
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+    options.Filters.Add<ValidationFilter>();
+});
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
@@ -186,16 +190,7 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IStatisticService, StatisticService>();
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
-var excludedValidators = new HashSet<Type>
-{
-    typeof(ColorValidator),
-    typeof(CategoryValidator),
-    typeof(ProductValidator),
-    typeof(SizeValidator),
-    typeof(StoreValidator),
-};
-builder.Services.AddValidatorsFromAssemblyContaining<OrderValidator>(
-    filter: result => !excludedValidators.Contains(result.ValidatorType));
+builder.Services.AddValidatorsFromAssemblyContaining<OrderValidator>();
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.SuppressModelStateInvalidFilter = true;
@@ -256,6 +251,24 @@ app.UseExceptionHandler(errorApp =>
         var logger = loggerFactory.CreateLogger("GlobalExceptionHandler");
 
         var exceptionFeature = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>();
+
+        if (exceptionFeature?.Error is ValidationException validationException)
+        {
+            var errorDict = validationException.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+
+            context.Response.ContentType = "application/json";
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(new
+            {
+                status = 400,
+                isValid = false,
+                errors = errorDict
+            });
+            return;
+        }
+
         logger.LogError(exceptionFeature?.Error, "Unhandled exception while processing request {Path}", context.Request.Path);
 
         context.Response.ContentType = "application/json";

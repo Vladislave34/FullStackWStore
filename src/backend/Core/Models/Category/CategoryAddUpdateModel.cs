@@ -7,5 +7,5 @@ public sealed record CategoryAddUpdateModel
     public string Name { get; init; }
     
     public string NameUk { get; init; } = null!;
-    public IFormFile Image { get; init; }
+    public IFormFile? Image { get; init; }
 }

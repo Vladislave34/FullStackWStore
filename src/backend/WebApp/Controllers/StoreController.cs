@@ -41,7 +41,7 @@ public class StoreController(IStoreService storeService) : ControllerBase
 
     [HttpPut("{id}")]
     [Authorize(Roles = "Admin,StoreOwner")]
-    public async Task<IActionResult> UpdateStore(Guid id, StoreAddUpdateModel model,   CancellationToken ct)
+    public async Task<IActionResult> UpdateStore(Guid id, [FromForm] StoreAddUpdateModel model,   CancellationToken ct)
     {
         await storeService.UpdateStore(id, model, ct);
         return Ok();

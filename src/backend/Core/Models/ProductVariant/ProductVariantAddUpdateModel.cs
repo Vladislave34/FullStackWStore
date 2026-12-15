@@ -16,5 +16,5 @@ public sealed record ProductVariantAddUpdateModel
     
     
     public decimal Price { get; set; }
-    public List<IFormFile> Images { get; set; }
+    public List<IFormFile>? Images { get; set; } = new();
 }

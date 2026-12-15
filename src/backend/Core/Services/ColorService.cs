@@ -25,20 +25,16 @@ public class ColorService(AppStoreContext context, IMapper mapper) : IColorServi
 
     public async Task AddColor(ColorAddUpdateModel model, CancellationToken ct)
     {
-        var validator = new ColorValidator(context);
-        await validator.ValidateAndThrowAsync(model, ct);
         var entity = mapper.Map<ColorEntity>(model);
         await context.Colors.AddAsync(entity, ct);
         await context.SaveChangesAsync(ct);
         
     }
 
-    public async Task UpdateColor(ColorAddUpdateModel model, CancellationToken ct)
+    public async Task UpdateColor(Guid id, ColorAddUpdateModel model, CancellationToken ct)
     {
-        var entity = await context.Colors.SingleOrDefaultAsync(x => x.Name == model.Name, ct)
+        var entity = await context.Colors.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct)
                      ?? throw new Exception("Color not found");
-        var validator = new ColorValidator(context, excludeId: entity.Id);
-        await validator.ValidateAndThrowAsync(model, ct);
         mapper.Map(model, entity); 
         entity.UpdatedAt = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Utc);
         await context.SaveChangesAsync(ct);
